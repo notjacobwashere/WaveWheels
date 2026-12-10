@@ -1,6 +1,8 @@
 # WaveWheels
 
-Custom volume wheels at the edge of your screen. Use one wheel for Windows volume, or connect Elgato Wave Link to control individual channels.
+WaveWheels puts a volume mixer at the edge of your screen. Scroll there to bring up the wheels and adjust or mute your audio without opening Windows settings.
+
+On its own, WaveWheels controls your main Windows volume. With Elgato Wave Link, you can give game audio, voice chat, and music their own wheels if they’re set up as separate channels.
 
 **[Download for Windows](https://github.com/notjacobwashere/WaveWheels/releases/latest)** · [Report a bug](https://github.com/notjacobwashere/WaveWheels/issues)
 
