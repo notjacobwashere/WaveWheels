@@ -114,24 +114,50 @@ public sealed class OverlayWindow : Window
         model.ApplyMonitorChoices(screens.Select(s=>s.Monitor).ToArray());
         screenRefresh=Environment.TickCount64;UpdateHits();
     }
+    private readonly object edgeActivationLock = new();
+    private bool edgeActivationPaused;
+    private int edgeActivationRevision;
+    internal bool EdgeActivationPaused => edgeActivationPaused;
+
+    internal void SetEdgeActivationPaused(bool paused)
+    {
+        lock (edgeActivationLock)
+        {
+            if (edgeActivationPaused == paused) return;
+            edgeActivationPaused = paused;
+            edgeActivationRevision++;
+            if (!shown) input.Close();
+        }
+    }
     internal bool OnGlobalWheel(int x, int y, int delta)
     {
         var state = hitState;
         if (!state.Enabled) return false;
-        var target=state.Screens.FirstOrDefault(s=>s.Region.IsTrigger(x,y,state.Edge,state.EdgeWidth)&&MonitorSelection.Matches(state.MonitorId,s.Monitor));
-        // The activation strip takes priority even when animated/expanded row bounds overlap it.
-        var row = target==null&&state.Visible ? state.Rows.FirstOrDefault(r => x >= r.Left && x <= r.Right && y >= r.Top && y <= r.Bottom) : null;
-        if(target==null&&row==null)
+        ScreenTarget? target;
+        ScrollRoute route;
+        int revision;
+        lock (edgeActivationLock)
         {
-            input.ObserveUnclaimedScroll(Environment.TickCount64);return false;
+            revision = edgeActivationRevision;
+            target = edgeActivationPaused ? null : state.Screens.FirstOrDefault(s =>
+                s.Region.IsTrigger(x, y, state.Edge, state.EdgeWidth) && MonitorSelection.Matches(state.MonitorId, s.Monitor));
+            // When paused, a visible wheel still receives scroll input in its own bounds.
+            var row = target == null && state.Visible ? state.Rows.FirstOrDefault(r =>
+                x >= r.Left && x <= r.Right && y >= r.Top && y <= r.Bottom) : null;
+            if (target == null && row == null)
+            {
+                input.ObserveUnclaimedScroll(Environment.TickCount64);
+                return false;
+            }
+            route = input.Route(row?.Index ?? -1, -1, Environment.TickCount64);
         }
-        var route = input.Route(row?.Index ?? -1, -1, Environment.TickCount64);
         Dispatcher.BeginInvoke(() =>
         {
             if(!model.RefreshInteractionPolicy())return;
             if (route.Reveal)
             {
-                if(target!=null)Reveal(target.Screen,target.Region.Dpi);
+                if (target != null && revision == edgeActivationRevision) Reveal(target.Screen, target.Region.Dpi);
+                else return;
             }
             else if (!shown || (state.Visible && state.Generation != generation)) return;
             lastActivity = Environment.TickCount64;
@@ -149,7 +175,7 @@ public sealed class OverlayWindow : Window
         if(!model.RefreshInteractionPolicy())return;
         Native.GetCursorPos(out var point); input.Preview();
         RefreshScreens();var target=screens.FirstOrDefault(s=>model.MonitorId.Length>0?MonitorSelection.Matches(model.MonitorId,s.Monitor):s.Region.Contains(point.X,point.Y))??screens.FirstOrDefault();
-        if(target!=null)Reveal(target.Screen,target.Region.Dpi);else model.SetPreviewActive(false);
+        if (target != null) Reveal(target.Screen, target.Region.Dpi); else model.SetPreviewActive(false);
     }
     private void TogglePreview() {if(model.IsPreviewing)ShowAtCursor();else Dismiss();}
     private void Position()

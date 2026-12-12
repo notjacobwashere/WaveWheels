@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0-beta.1
+
+- Pause and resume screen-edge activation from the tray. Show wheels still opens the overlay manually.
+- Wheels stretch slightly in the direction of volume changes, with stronger feedback during faster adjustments.
+- Upgraded to .NET 11. The Windows installer bundles the runtime.
+
 ## 1.3.3
 
 - Scroll steps stay aligned after hitting 100% or a custom volume limit. With a 3% step, scrolling down from 100% gives 99%, 96%, and 93%.

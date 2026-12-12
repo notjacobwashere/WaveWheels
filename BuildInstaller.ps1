@@ -1,4 +1,4 @@
-param([string]$RuntimeVersion = '9.0.21')
+param([string]$RuntimeVersion = '11.0.1')
 $ErrorActionPreference = 'Stop'
 Push-Location -LiteralPath $PSScriptRoot
 try {

@@ -63,10 +63,16 @@ internal static class Beta4PolishTests
         control.VolumeRequested+=(w,value)=>w.Level=Math.Clamp(value,0,1);
         control.AdjustInput(1,false,0);control.SeekInteractionFeedback(TimeSpan.FromMilliseconds(70));
         var offset=control.VolumeBobOffset;
+        var slowStretch = control.VolumeStretch;
+        Assert(slowStretch > 0, "Increasing volume must stretch the wheel upward.");
         Assert(offset<0&&offset>-2.5&&control.VolumeBobStarts==1,"A real normal increase must produce a slight upward bob.");
         control.AdjustInput(-1,false,30);control.SeekInteractionFeedback(TimeSpan.Zero);
         Assert(Math.Abs(control.VolumeBobOffset-offset)<1e-7,"Rapid reversal must retarget from the visible bob position.");
-        control.SeekInteractionFeedback(TimeSpan.FromMilliseconds(320));Assert(control.VolumeBobOffset==0,"Volume bob must return to rest.");
+        Assert(Math.Abs(control.VolumeStretch - slowStretch) < 1e-7, "Rapid reversal must preserve the visible stretch at the start.");
+        control.SeekInteractionFeedback(TimeSpan.FromMilliseconds(70));
+        Assert(control.VolumeStretch < -slowStretch, "A rapid decrease must stretch downward more than a slow increase stretches upward.");
+        control.SeekInteractionFeedback(TimeSpan.FromMilliseconds(320));
+        Assert(control.VolumeBobOffset == 0 && control.VolumeStretch == 0, "Volume motion must return to rest.");
         var starts=control.VolumeBobStarts;control.CanAdjustVolume=()=>false;control.AdjustInput(1,false,80);Assert(control.VolumeBobStarts==starts,"Blocked input must not bob.");
         control.CanAdjustVolume=()=>true;wheel.Level=1;control.AdjustInput(1,false,400);Assert(control.VolumeBobStarts==starts,"Capped input must use existing limit feedback, without a normal bob.");
         wheel.Level=.5;control.AdjustInput(1,true,1000);Assert(control.VolumeBobStarts==starts,"Shift changes must retain their stronger spring instead of stacking a second bob.");

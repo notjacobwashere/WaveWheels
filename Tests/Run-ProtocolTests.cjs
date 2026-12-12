@@ -2,7 +2,7 @@ const {spawn}=require('node:child_process');
 const path=require('node:path');
 const legacy=process.argv.includes('--legacy');
 const option=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.split('=').slice(1).join('=');
-const assembly=option('assembly')||path.join(__dirname,'bin/Release/net9.0-windows/WaveWheels.Tests.dll');
+const assembly=option('assembly')||path.join(__dirname,'bin/Release/net11.0-windows/WaveWheels.Tests.dll');
 const profile=option('profile')||path.join(__dirname,'test-artifacts',legacy?'legacy':'modern');
 const server=spawn(process.execPath,[path.join(__dirname,'wave-link-simulator.cjs'),...(legacy?['--legacy']:[])],{windowsHide:true,stdio:['ignore','pipe','inherit']});
 let started=false,pending='';

@@ -112,6 +112,17 @@ public sealed class WheelControl : FrameworkElement
     private static readonly DependencyProperty VolumeBobProgressProperty=DependencyProperty.Register("VolumeBobProgress",typeof(double),typeof(WheelControl),new FrameworkPropertyMetadata(1d,FrameworkPropertyMetadataOptions.AffectsRender));
     private AnimationClock? volumeBobClock;
     private double bobInitial,bobDirection;
+    private double stretchInitial, stretchTarget;
+    private long? lastVolumeAdjustment;
+    internal double VolumeStretch
+    {
+        get
+        {
+            var progress = (double)GetValue(VolumeBobProgressProperty);
+            return (stretchInitial * (1 - progress) + stretchTarget * Math.Sin(Math.PI * progress)) *
+                Math.Exp(-3 * progress) * (1 - progress);
+        }
+    }
     internal int VolumeBobStarts {get;private set;}
     internal double VolumeBobOffset=>VolumeBob((double)GetValue(VolumeBobProgressProperty),bobDirection,bobInitial);
     internal static double VolumeBob(double progress,double direction,double initial=0)
@@ -119,11 +130,17 @@ public sealed class WheelControl : FrameworkElement
         var p=Math.Clamp(progress,0,1);
         return initial*Math.Exp(-12*p)*(1-p)-direction*3.2*Math.Sin(p*Math.PI*2)*Math.Pow(1-p,2);
     }
-    private void RequestVolumeWithBob(double value)
+    private void RequestVolumeWithBob(double value, long now)
     {
         if(Wheel==null)return;
         var before=Wheel.Level;VolumeRequested?.Invoke(Wheel,value);var change=Wheel.Level-before;
         if(!MotionEnabled||!Effects.VolumeBobEnabled||Math.Abs(change)<1e-7)return;
+        var cadence = lastVolumeAdjustment is long previous
+            ? 1 - Math.Clamp((now - previous - 20) / 140d, 0, 1)
+            : 0;
+        lastVolumeAdjustment = now;
+        stretchInitial = VolumeStretch;
+        stretchTarget = Math.Sign(change) * Math.Clamp(.055 + .32 * Math.Abs(change) + .14 * cadence, .055, .23);
         bobInitial=VolumeBobOffset;bobDirection=Math.Sign(change);VolumeBobStarts++;
         volumeBobClock=FeedbackClock(VolumeBobProgressProperty,320);
     }
@@ -165,6 +182,8 @@ public sealed class WheelControl : FrameworkElement
     private void StopInteractionFeedback()
     {
         volumeBobClock?.Controller?.Remove();volumeBobClock=null;BeginAnimation(VolumeBobProgressProperty,null);SetValue(VolumeBobProgressProperty,1d);bobInitial=0;
+        stretchInitial = stretchTarget = 0;
+        lastVolumeAdjustment = null;
         foreach(var clock in new[]{boundaryClock,tapClock,hoverClock,buttonHoverClock})clock?.Controller?.Remove();
         boundaryClock=tapClock=hoverClock=buttonHoverClock=null;lastBoundaryAt=-1000;
         foreach(var property in new[]{BoundaryProgressProperty,TapProgressProperty}) {BeginAnimation(property,null);SetValue(property,1d);}
@@ -250,7 +269,7 @@ public sealed class WheelControl : FrameworkElement
         Loaded += (_, _) => {Effects.PropertyChanged-=EffectsChanged;Effects.PropertyChanged+=EffectsChanged; if (Wheel != null) { Wheel.PropertyChanged -= ModelChanged; Wheel.PropertyChanged += ModelChanged; maximumTransition.Reset(Wheel.Available,Wheel.Level);ResetNumberDisplay();AnimateLevel(); } };
         MouseLeftButtonDown += Down;
         MouseRightButtonDown+=(_,e)=> {if(TryClickAt(e.GetPosition(this),true)){Selected?.Invoke(Wheel!);e.Handled=true;}};
-        MouseMove += (_, e) => {SetMuteHovered(UseMuteButton&&HitsMute(e.GetPosition(this))); if (dragging && Wheel?.Available == true && CanAdjustVolume?.Invoke() != false) RequestVolumeWithBob(dragLevel - (e.GetPosition(this).Y - dragStart.Y) / 200); };
+        MouseMove += (_, e) => {SetMuteHovered(UseMuteButton&&HitsMute(e.GetPosition(this))); if (dragging && Wheel?.Available == true && CanAdjustVolume?.Invoke() != false) RequestVolumeWithBob(dragLevel - (e.GetPosition(this).Y - dragStart.Y) / 200, Environment.TickCount64); };
         MouseLeftButtonUp += (_, e) => { if (dragging) { dragging = false; ReleaseMouseCapture(); e.Handled = true; } };
         LostMouseCapture += (_, _) => dragging = false;
         MouseWheel += (_, e) => { if (Wheel?.Available == true) { Adjust(e.Delta / 120d); e.Handled = true; } };
@@ -398,7 +417,7 @@ public sealed class WheelControl : FrameworkElement
             var ceilingStep = ((capPercent + stepSize - 1) / stepSize) * stepSize;
             requested = (ceilingStep + steps) / 100d;
         }
-        RequestVolumeWithBob(requested);
+        RequestVolumeWithBob(requested, now);
         if(Math.Abs(Wheel.Level-requested)>1e-7)StartBoundary(delta,now);
         // Discard acceleration and fractions consumed by a boundary (including a shared target's stricter cap).
         if (Wheel.Level <= 0 || Wheel.Level >= cap - 1e-7 || Math.Abs(Wheel.Level - requested) > 1e-7) scroll.Reset();
@@ -432,7 +451,9 @@ public sealed class WheelControl : FrameworkElement
         var recovery=Math.Sin(UnmuteProgress*Math.PI)*(1-UnmuteProgress);
         var tap=1-.055*FeedbackPulse(TapProgress);
         springMatrix.ScaleAt((1+recovery*.04)*tap,(1+recovery*.04)*tap,60,60);
-        springMatrix.Translate(0,VolumeBobOffset-boundaryDirection*7*FeedbackPulse(BoundaryProgress));
+        var volumeStretch = VolumeStretch;
+        springMatrix.ScaleAt(1 - Math.Abs(volumeStretch) * .25, 1 + Math.Abs(volumeStretch), 60, 60);
+        springMatrix.Translate(0, VolumeBobOffset - volumeStretch * 54 - boundaryDirection * 7 * FeedbackPulse(BoundaryProgress));
         springMatrix.ScaleAt(1+spring.Stretch,1-spring.Stretch,60,60);
         springMatrix.RotateAt(spring.Angle,60,60);springMatrix.Translate(spring.X,spring.Y);
         dc.PushTransform(new MatrixTransform(springMatrix));

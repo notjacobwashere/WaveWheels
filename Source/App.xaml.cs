@@ -73,6 +73,14 @@ public partial class App : Application
         var menu=new Forms.ContextMenuStrip();
         menu.Items.Add("Open configuration · "+ReleaseUpdates.FormatVersion(ReleaseUpdates.CurrentVersion),null,(_,_)=>Dispatcher.BeginInvoke(OpenConfiguration));
         menu.Items.Add("Show wheels",null,(_,_)=>Dispatcher.BeginInvoke(()=>overlay?.ShowAtCursor()));
+        var pauseEdge = new Forms.ToolStripMenuItem("Pause edge activation");
+        pauseEdge.Click += (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            if (overlay == null) return;
+            overlay.SetEdgeActivationPaused(!overlay.EdgeActivationPaused);
+            pauseEdge.Text = overlay.EdgeActivationPaused ? "Resume edge activation" : "Pause edge activation";
+        });
+        menu.Items.Add(pauseEdge);
         var modeItem=new Forms.ToolStripMenuItem(model!.AudioModeTitle){Enabled=false};menu.Items.Add(modeItem);
         var profilesMenu=new Forms.ToolStripMenuItem("Profiles"){Enabled=model.Connected};
         void RefreshProfiles()
