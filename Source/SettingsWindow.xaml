@@ -442,6 +442,11 @@
                         <CheckBox Style="{StaticResource Switch}" Content="Smooth volume bar" IsChecked="{Binding AnimateArc}" Margin="0,0,0,14" />
                         <CheckBox Style="{StaticResource Switch}" Content="Sliding numbers" IsChecked="{Binding AnimateNumbers}" Margin="0,0,0,14" />
                         <CheckBox Style="{StaticResource Switch}" Content="Volume bob" IsChecked="{Binding AnimateVolumeBob}" Margin="0,0,0,14" />
+                        <StackPanel Margin="58,0,0,16" IsEnabled="{Binding AnimateVolumeBob}">
+                          <TextBlock Text="Wheel stretch intensity" FontWeight="SemiBold" />
+                          <Slider x:Name="WheelStretchSlider" Minimum="0" Maximum="200" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding Effects.WheelStretchPercent}" AutomationProperties.Name="Wheel stretch intensity" Margin="0,8,0,0" />
+                          <TextBlock Text="{Binding Effects.WheelStretchPercent,StringFormat={}{0}%}" Foreground="#A3E6D9" Margin="0,5,0,0" />
+                        </StackPanel>
                         <CheckBox Style="{StaticResource Switch}" Content="Shift spring" IsChecked="{Binding AnimateShift}" Margin="0,0,0,14" />
                         <CheckBox Style="{StaticResource Switch}" Content="Mute shake and slash" IsChecked="{Binding AnimateMute}" Margin="0,0,0,14" />
                         <CheckBox Style="{StaticResource Switch}" Content="Unmute recovery" IsChecked="{Binding AnimateUnmute}" Margin="0,0,0,14" />

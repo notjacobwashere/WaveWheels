@@ -34,6 +34,8 @@ public sealed class EffectSettings:Observable
     public bool ClickEnabled {get=>clickEnabled;set=>Set(ref clickEnabled,value);}
     private bool maximumEnabled=true;
     public bool MaximumEnabled {get=>maximumEnabled;set=>Set(ref maximumEnabled,value);}
+    private int wheelStretchPercent = 100;
+    public int WheelStretchPercent { get => wheelStretchPercent; set => Set(ref wheelStretchPercent, Math.Clamp(value, 0, 200)); }
     private int bloom=100,sparks=180,speed=100,shake=100,muteSpeed=100;
     private string normal="#11141B",muted="#26050D",button="#460715";
     public int BloomPercent {get=>bloom;set=>Set(ref bloom,Math.Clamp(value,0,200));}
@@ -51,5 +53,5 @@ public sealed class EffectSettings:Observable
         BloomPercent=bloom;SparkCount=sparks;SparkSpeedPercent=speed;ShakePercent=shake;MuteSpeedPercent=muteSpeed;
         if(!ValidColor(normal))NormalColor="#11141B";if(!ValidColor(muted))MutedColor="#26050D";if(!ValidColor(button))MutedButtonColor="#460715";
     }
-    public void Reset() {var d=new EffectSettings();PerformanceMode=false;OverlayEnabled=true;InterfaceEnabled=true;HoverEnabled=true;ArcEnabled=true;NumbersEnabled=true;VolumeBobEnabled=true;ShiftEnabled=true;MuteEnabled=true;UnmuteEnabled=true;LimitEnabled=true;ClickEnabled=true;MaximumEnabled=true;BloomPercent=d.BloomPercent;SparkCount=d.SparkCount;SparkSpeedPercent=d.SparkSpeedPercent;ShakePercent=d.ShakePercent;MuteSpeedPercent=d.MuteSpeedPercent;NormalColor=d.NormalColor;MutedColor=d.MutedColor;MutedButtonColor=d.MutedButtonColor;}
+    public void Reset() {var d=new EffectSettings();PerformanceMode=false;OverlayEnabled=true;InterfaceEnabled=true;HoverEnabled=true;ArcEnabled=true;NumbersEnabled=true;VolumeBobEnabled=true;ShiftEnabled=true;MuteEnabled=true;UnmuteEnabled=true;LimitEnabled=true;ClickEnabled=true;MaximumEnabled=true;WheelStretchPercent=d.WheelStretchPercent;BloomPercent=d.BloomPercent;SparkCount=d.SparkCount;SparkSpeedPercent=d.SparkSpeedPercent;ShakePercent=d.ShakePercent;MuteSpeedPercent=d.MuteSpeedPercent;NormalColor=d.NormalColor;MutedColor=d.MutedColor;MutedButtonColor=d.MutedButtonColor;}
 }

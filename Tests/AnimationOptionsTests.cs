@@ -34,6 +34,9 @@ internal static class AnimationOptionsTests
         Console.WriteLine($"PASS: fresh/missing settings enable Shift dots and motion; explicit off choices persist; real clocks run with Windows animation effects={SystemParameters.ClientAreaAnimation}.");
         var effects=model.Effects;
         var oldAnimations=model.AnimateWheels;model.AnimateWheels=true;
+        var stretch = (System.Windows.Controls.Slider)window.FindName("WheelStretchSlider");
+        stretch.SetCurrentValue(System.Windows.Controls.Slider.ValueProperty, 150d);
+        Assert(effects.WheelStretchPercent == 150, "Wheel stretch intensity must update the effect settings.");
         model.AnimateNumbers=false;model.AnimateVolumeBob=false;
         effects.PerformanceMode=true;
         foreach(var property in typeof(MainViewModel).GetProperties().Where(p=>p.Name.StartsWith("Animate")&&p.PropertyType==typeof(bool)))

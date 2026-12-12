@@ -191,7 +191,12 @@ public sealed class OverlayWindow : Window
         var y=horizontal?(model.ScreenEdge=="Bottom"?bounds.Bottom-h:bounds.Top):area.Top+(int)((area.Height-h)*fraction);
         var inset=OverlaySizing.EdgeOffset(model.EdgeDistance,size.Scale,activeDpi);
         if(horizontal)y+=model.ScreenEdge=="Bottom"?-inset:inset;else x+=model.ScreenEdge=="Right"?-inset:inset;
-        Native.SetWindowPos(handle,new IntPtr(-1),x,y,w,h,0x0010|0x0040);
+        // The window region is in physical pixels and stays fixed while its contents animate.
+        var clip = OverlaySizing.MonitorClip(new System.Drawing.Rectangle(x, y, w, h), bounds);
+        var region = Native.CreateRectRgn(clip.Left, clip.Top, clip.Right, clip.Bottom);
+        if (region != IntPtr.Zero && Native.SetWindowRgn(handle, region, true) == 0)
+            Native.DeleteObject(region); // Windows owns the region only after a successful call.
+        Native.SetWindowPos(handle, new IntPtr(-1), x, y, w, h, 0x0010);
         UpdateLayout(); UpdateHits();
     }
     private void Reveal(Forms.Screen screen,double dpi)
@@ -205,6 +210,8 @@ public sealed class OverlayWindow : Window
             // Set the hidden pose before Show, preventing a full-size flash on the first frame.
             motion.PrepareHidden(MotionDistance);
             foreach(var row in rowMotions)row.PrepareHidden(70);
+            new WindowInteropHelper(this).EnsureHandle();
+            Position();
             Show();
         }
         shown = true; Position(); lastActivity = Environment.TickCount64;
@@ -243,7 +250,15 @@ public sealed class OverlayWindow : Window
                 var a=c.PointToScreen(new Point(0,0));var b=c.PointToScreen(new Point(c.ActualWidth,c.ActualHeight));
                 var left=(int)Math.Max(origin.X,a.X-8);var top=(int)Math.Max(origin.Y,a.Y);
                 var right=(int)Math.Min(end.X,b.X+8);var bottom=(int)Math.Min(end.Y,b.Y);
-                if(right>left&&bottom>top)rows.Add(new(i,left,top,right,bottom,c.Wheel?.Available==true));
+                if (activeScreen is { } screen)
+                {
+                    var bounds = screen.Bounds;
+                    left = Math.Max(left, bounds.Left);
+                    top = Math.Max(top, bounds.Top);
+                    right = Math.Min(right, bounds.Right);
+                    bottom = Math.Min(bottom, bounds.Bottom);
+                }
+                if (right > left && bottom > top) rows.Add(new(i,left,top,right,bottom,c.Wheel?.Available==true));
             }
         }
         hitState = new(shown,!model.IsApplicationBlocked,model.Preferences.EdgeWidth,generation,rows.ToArray(),model.ScreenEdge,model.MonitorId,screens);

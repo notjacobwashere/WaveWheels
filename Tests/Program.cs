@@ -47,6 +47,11 @@ internal static class Program
             router.Close();router.Preview();
             Assert(router.Route(1,0,6000)==new ScrollRoute(false,1),"An explicit preview must allow adjustment immediately.");
             Console.WriteLine("PASS: opening burst suppression, quiet-gap activation, off-overlay scrolling, queued decisions, reopen reset, and preview.");
+            var monitor = new System.Drawing.Rectangle(0, 0, 2560, 1440);
+            Assert(OverlaySizing.MonitorClip(new(-40, 100, 390, 600), monitor) == new System.Drawing.Rectangle(40, 0, 350, 600),
+                "A left-edge opening must be clipped off the adjacent display.");
+            Assert(OverlaySizing.MonitorClip(new(2300, 1200, 380, 320), monitor) == new System.Drawing.Rectangle(0, 0, 260, 240),
+                "The monitor clip must also trim right and bottom overflow.");
             var region=new EdgeRegion(-1920,-200,0,880,1.5);
             Assert(region.IsTrigger(-1920,0,"Left",6)&&region.IsTrigger(-1912,0,"Left",6)&&!region.IsTrigger(-1911,0,"Left",6),"The physical outermost edge and scaled strip must be included.");
             Assert(region.IsTrigger(-1,0,"Right",6)&&region.IsTrigger(-100,-200,"Top",6)&&region.IsTrigger(-100,879,"Bottom",6),"All four edges must include their outermost pixel.");

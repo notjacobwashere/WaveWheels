@@ -451,7 +451,7 @@ public sealed class WheelControl : FrameworkElement
         var recovery=Math.Sin(UnmuteProgress*Math.PI)*(1-UnmuteProgress);
         var tap=1-.055*FeedbackPulse(TapProgress);
         springMatrix.ScaleAt((1+recovery*.04)*tap,(1+recovery*.04)*tap,60,60);
-        var volumeStretch = VolumeStretch;
+        var volumeStretch = VolumeStretch * Effects.WheelStretchPercent / 100d;
         springMatrix.ScaleAt(1 - Math.Abs(volumeStretch) * .25, 1 + Math.Abs(volumeStretch), 60, 60);
         springMatrix.Translate(0, VolumeBobOffset - volumeStretch * 54 - boundaryDirection * 7 * FeedbackPulse(BoundaryProgress));
         springMatrix.ScaleAt(1+spring.Stretch,1-spring.Stretch,60,60);

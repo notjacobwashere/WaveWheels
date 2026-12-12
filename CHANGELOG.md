@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0-beta.2
+
+- Kept the overlay on its own display during opening and closing, including when monitors share an edge.
+- Added **Wheel stretch intensity** under **Appearance → Animations**. Set it to 0% to turn stretch off, 100% for the default, or up to 200% for stronger feedback.
+
 ## 1.4.0-beta.1
 
 - Pause and resume screen-edge activation from the tray. Show wheels still opens the overlay manually.

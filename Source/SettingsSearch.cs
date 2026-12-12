@@ -36,6 +36,7 @@ internal static class SettingsSearch
         new("Hover animation","Effects","Hover feedback","highlight outline motion"),
         new("Smooth volume animation","Effects","Smooth volume bar","arc animation motion"),
         new("Sliding numbers","Effects","Sliding numbers","digits animation percentage roll"),
+        new("Wheel stretch intensity","Effects","WheelStretchSlider","stretchiness volume bob"),
         new("Volume bob animation","Effects","Volume bob","bounce animation"),
         new("Shift spring animation","Effects","Shift spring","bounce jiggle animation"),
         new("Mute animation","Effects","Mute shake and slash","red shake animation"),
