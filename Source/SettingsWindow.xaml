@@ -401,21 +401,21 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                       <StackPanel>
                         <Border Background="#151E29" BorderBrush="#293A49" BorderThickness="1" CornerRadius="12" Margin="0,0,0,12">
-                          <StackPanel><TextBlock Text="Shape and size" FontWeight="SemiBold" Margin="16,14,16,6"/><StackPanel Margin="16,4,16,16">
+                          <StackPanel><TextBlock Text="Shape and size" FontWeight="SemiBold" Foreground="#E9F0F5" Margin="16,14,16,6"/><StackPanel Margin="16,4,16,16">
                     <Grid>
                       <TextBlock Text="{Binding WheelSizeLabel}" HorizontalAlignment="Left" Foreground="#A3E6D9" FontSize="18" TextWrapping="Wrap" />
                     </Grid>
-                    <CheckBox x:Name="LegacyWheelStyleToggle" Style="{StaticResource Switch}" Content="Legacy wheel style" IsChecked="{Binding Effects.LegacyWheelStyle}" Margin="0,12,0,0" />
                     <Slider x:Name="WheelSizeSlider" Minimum="50" Maximum="180" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding WheelSizePercent}" Margin="0,22,0,10" AutomationProperties.Name="Overlay wheel size" />
                     <Grid>
                       <TextBlock Text="50%" Foreground="#8596A6" FontSize="10" TextWrapping="Wrap" />
                       <TextBlock Text="180%" Foreground="#8596A6" FontSize="10" HorizontalAlignment="Right" TextWrapping="Wrap" />
                     </Grid>
                     <TextBlock Text="Scales the complete wheel. Large layouts fit the display automatically." Foreground="#98AABC" FontSize="12" TextWrapping="Wrap" Margin="0,20,0,0" />
+                    <CheckBox x:Name="LegacyWheelStyleToggle" Style="{StaticResource Switch}" Content="Legacy wheel style" IsChecked="{Binding Effects.LegacyWheelStyle}" Margin="0,12,0,0" />
                   </StackPanel></StackPanel>
                         </Border>
                         <Border Background="#151E29" BorderBrush="#293A49" BorderThickness="1" CornerRadius="12">
-                          <StackPanel><TextBlock Text="Indicators" FontWeight="SemiBold" Margin="16,14,16,6"/><StackPanel Margin="16,4,16,16">                    <CheckBox x:Name="OutputMuteIndicatorsToggle" Style="{StaticResource Switch}" IsChecked="{Binding ShowOutputMuteIndicators}" Content="Show output mute indicators" Margin="0,0,0,12" />
+                          <StackPanel><TextBlock Text="Indicators" FontWeight="SemiBold" Foreground="#E9F0F5" Margin="16,14,16,6"/><StackPanel Margin="16,4,16,16">                    <CheckBox x:Name="OutputMuteIndicatorsToggle" Style="{StaticResource Switch}" IsChecked="{Binding ShowOutputMuteIndicators}" Content="Show output mute indicators" Margin="0,0,0,12" />
                     <TextBlock Text="Shows L/R badges when a click action mutes an output. Red means muted; green means unmuted. A dash means unavailable." Foreground="#98AABC" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,18" />
                     <CheckBox x:Name="ShowShiftMarkersToggle" Style="{StaticResource Switch}" IsChecked="{Binding ShowShiftMarkers}" Content="Show Shift increment dots" Margin="0,16,0,0" />
 </StackPanel></StackPanel>
@@ -442,7 +442,7 @@
                         <CheckBox Style="{StaticResource Switch}" Content="Sliding numbers" IsChecked="{Binding AnimateNumbers}" Margin="0,0,0,14" />
                         <CheckBox Style="{StaticResource Switch}" Content="Volume bob" IsChecked="{Binding AnimateVolumeBob}" Margin="0,0,0,14" />
                         <StackPanel Margin="58,0,0,16" IsEnabled="{Binding AnimateVolumeBob}">
-                          <TextBlock Text="Wheel stretch intensity" FontWeight="SemiBold" />
+                          <TextBlock Text="Wheel stretch intensity" FontWeight="SemiBold" Foreground="#E9F0F5" />
                           <Slider x:Name="WheelStretchSlider" Minimum="0" Maximum="200" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding Effects.WheelStretchPercent}" AutomationProperties.Name="Wheel stretch intensity" Margin="0,8,0,0" />
                           <TextBlock Text="{Binding Effects.WheelStretchPercent,StringFormat={}{0}%}" Foreground="#A3E6D9" Margin="0,5,0,0" />
                         </StackPanel>
@@ -509,10 +509,10 @@
                   </TabItem>
                 </TabControl>
                 <Border Background="#111B25" CornerRadius="14" Padding="12" Grid.Column="1" VerticalAlignment="Top" Margin="18,0,0,0">
-                  <StackPanel><TextBlock Text="Wheel preview" FontWeight="SemiBold" Margin="8,6,0,0" />
+                  <StackPanel><TextBlock Text="Wheel preview" FontWeight="SemiBold" Foreground="#E9F0F5" Margin="8,6,0,0" />
                     <Viewbox MaxWidth="350" HorizontalAlignment="Center">
                       <Canvas Width="396" Height="216">
-                        <local:WheelControl x:Name="EffectsDemo" Canvas.Left="48" Canvas.Top="48" Effects="{Binding Effects}" EffectsEnabled="{Binding AnimateWheels}" UseMuteButton="{Binding UseMuteButton}" />
+                        <local:WheelControl x:Name="EffectsDemo" Canvas.Left="48" Canvas.Top="60" Effects="{Binding Effects}" EffectsEnabled="{Binding AnimateWheels}" UseMuteButton="{Binding UseMuteButton}" />
                       </Canvas>
                     </Viewbox>
                     <WrapPanel HorizontalAlignment="Center">
