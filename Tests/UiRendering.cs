@@ -99,7 +99,9 @@ internal static class UiRendering
                         root.DataContext=betaVm;root.UpdateLayout();
                         if(((ComboBox)window.FindName("UpdateChannelPicker")).SelectedItem?.ToString()!="Beta"||((ListBox)window.FindName("BetaBuildList")).Items.Count!=2||((Button)window.FindName("InstallBetaButton")).IsEnabled)throw new Exception("Beta channel/archive bindings or isolated install protection failed.");
                         Save(root,Path.Combine(Path.GetDirectoryName(path)!,"updates-beta.png"),1160,860);
-                        ((Expander)window.FindName("VersionHistory")).IsExpanded=true;
+                        var versionHistory = (Expander)window.FindName("VersionHistory");
+                        if (versionHistory.Visibility != Visibility.Visible) throw new Exception("Beta channel must show version history.");
+                        versionHistory.IsExpanded = true;
                         ((ScrollViewer)window.FindName("UpdatesPage")).ScrollToEnd();root.UpdateLayout();
                         Save(root,Path.Combine(Path.GetDirectoryName(path)!,"updates-beta-archive.png"),1160,860);
                         betaVm.Dispose();root.DataContext=vm;((ScrollViewer)window.FindName("UpdatesPage")).ScrollToTop();root.UpdateLayout();
@@ -114,6 +116,13 @@ internal static class UiRendering
                 ((Slider)window.FindName("HideDelaySlider")).SetCurrentValue(Slider.ValueProperty,2500d);
                 if(vm.ScrollStepPercent!=3||vm.IdleMilliseconds!=2500||((WheelControl)window.FindName("SelectedPreview")).ScrollStepPercent!=3)throw new Exception("Tuning controls did not update both the view model and preview input.");
                 vm.ScrollStepPercent=1;vm.IdleMilliseconds=1000;settingsPage.ScrollToTop();
+                var blacklist = (CheckBox)window.FindName("BlacklistEnabledToggle");
+                for (DependencyObject? node = blacklist; node != null; node = LogicalTreeHelper.GetParent(node))
+                    if (node is Expander group) group.IsExpanded = true;
+                settingsPage.ScrollToEnd();
+                root.UpdateLayout();
+                Save(root, Path.Combine(Path.GetDirectoryName(path)!, "blacklist.png"), 1160, 860);
+                settingsPage.ScrollToTop();
                 var sizeSlider=(Slider)window.FindName("WheelSizeSlider");
                 sizeSlider.SetCurrentValue(Slider.ValueProperty,145d);
                 if(vm.WheelSizePercent!=145)throw new Exception("The Settings size slider did not change the actual view model.");

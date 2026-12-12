@@ -118,6 +118,11 @@ public static class IntroWizardSmoke {
     }
     $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'WaveWheels/Configure WaveWheels.lnk'
     if (-not (Test-Path -LiteralPath $shortcut)) { throw 'The configuration Start menu shortcut is missing.' }
+    $shell = New-Object -ComObject WScript.Shell
+    $iconPath = Join-Path $installDir 'WaveWheels-icon-v2.ico'
+    if (!(Test-Path -LiteralPath $iconPath) -or $shell.CreateShortcut($shortcut).IconLocation -ne "$iconPath,0") {
+        throw 'The configuration shortcut should point to the new standalone app icon.'
+    }
     if ((Get-ItemPropertyValue -Path $runKey -Name WaveWheels) -ne ('"' + $exe + '" --startup')) { throw 'Upgrade did not update the existing startup registration.' }
     Assert-Settings
     $app = Start-Process -FilePath $exe -WindowStyle Hidden -PassThru

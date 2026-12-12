@@ -485,8 +485,8 @@ public sealed class WheelControl : FrameworkElement
         {
             for(var width=56;width>=2;width-=2)
                 dc.DrawGeometry(null,new Pen(WithOpacity(accent,(.006+glow*.10)*Math.Exp(-width*width/600d)),width){StartLineCap=PenLineCap.Round,EndLineCap=PenLineCap.Round},arc);
-            dc.DrawGeometry(null, new Pen(WithOpacity(accent, Math.Min(1,.85+glow*.15)), 2.3+glow*1.2){StartLineCap=PenLineCap.Round,EndLineCap=PenLineCap.Round}, arc);
-            dc.DrawGeometry(null, new Pen(w.Muted ? WithOpacity(Brushes.White, .35) : Brushes.White, 1.15){StartLineCap=PenLineCap.Round,EndLineCap=PenLineCap.Round}, arc);
+            dc.DrawGeometry(null, new Pen(WithOpacity(accent, Math.Min(1,.85+glow*.15)), 2.8+glow*1.2){StartLineCap=PenLineCap.Round,EndLineCap=PenLineCap.Round}, arc);
+            dc.DrawGeometry(null, new Pen(w.Muted ? WithOpacity(Brushes.White, .35) : Brushes.White, 1.4){StartLineCap=PenLineCap.Round,EndLineCap=PenLineCap.Round}, arc);
         }
         if(ShowShiftMarkers&&PrecisionMode&&w.Available)
             foreach(var percent in ShiftVolumeSnap.MarkerLevels(ShiftStepPercent))

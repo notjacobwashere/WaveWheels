@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0-beta.4
+
+- Redesigned Appearance into Wheel, Motion, Effects, and Colors tabs with a persistent preview.
+- Version history is now shown only on the Beta update channel.
+- Slightly thickened the wheel volume bar.
+- Updated Windows shortcuts, live window icon responses, and repository images to use the redesigned icon.
+
 ## 1.4.0-beta.3
 
 - Redesigned the WaveWheels icon with a symmetrical opening at the bottom.

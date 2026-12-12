@@ -23,7 +23,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\artifacts
 OutputBaseFilename=WaveWheels-{#AppVersion}-Setup
 SetupIconFile=..\Source\Assets\WaveWheels.ico
-UninstallDisplayIcon={app}\WaveWheels.exe
+UninstallDisplayIcon={app}\WaveWheels-icon-v2.ico
 UninstallDisplayName=WaveWheels
 Compression=lzma2
 SolidCompression=yes
@@ -41,6 +41,7 @@ RestartApplications=no
 SetupLogging=yes
 
 [Files]
+Source: "..\Source\Assets\WaveWheels.ico"; DestDir: "{app}"; DestName: "WaveWheels-icon-v2.ico"; Flags: ignoreversion
 Source: "..\artifacts\installer-app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\NOTICE"; DestDir: "{app}"; Flags: ignoreversion
@@ -49,9 +50,9 @@ Source: "..\NOTICE"; DestDir: "{app}"; Flags: ignoreversion
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 
 [Icons]
-Name: "{group}\WaveWheels"; Filename: "{app}\WaveWheels.exe"
-Name: "{group}\Configure WaveWheels"; Filename: "{app}\WaveWheels.exe"; Parameters: "--settings"
-Name: "{autodesktop}\WaveWheels"; Filename: "{app}\WaveWheels.exe"; Tasks: desktopicon
+Name: "{group}\WaveWheels"; Filename: "{app}\WaveWheels.exe"; IconFilename: "{app}\WaveWheels-icon-v2.ico"
+Name: "{group}\Configure WaveWheels"; Filename: "{app}\WaveWheels.exe"; IconFilename: "{app}\WaveWheels-icon-v2.ico"; Parameters: "--settings"
+Name: "{autodesktop}\WaveWheels"; Filename: "{app}\WaveWheels.exe"; IconFilename: "{app}\WaveWheels-icon-v2.ico"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\WaveWheels.exe"; Parameters: "--settings --after-update"; Flags: nowait; Check: IsAppUpdate

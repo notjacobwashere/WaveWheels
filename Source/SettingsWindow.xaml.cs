@@ -88,23 +88,24 @@ public partial class SettingsWindow : Window
             using var encoded = new MemoryStream();
             png.Save(encoded);
             var bytes = encoded.ToArray();
-            var dockIcon = Native.CreateIconFromResourceEx(bytes, (uint)bytes.Length, true, 0x00030000, largest.PixelWidth, largest.PixelHeight, 0);
-            if (dockIcon == IntPtr.Zero) return;
-            Native.SendMessage(handle, 0x0080, (IntPtr)1, dockIcon);
+            var appIcon = Native.CreateIconFromResourceEx(bytes, (uint)bytes.Length, true, 0x00030000, largest.PixelWidth, largest.PixelHeight, 0);
+            if (appIcon == IntPtr.Zero) return;
+            Native.SendMessage(handle, 0x0080, (IntPtr)1, appIcon);
+            Native.SendMessage(handle, 0x0080, IntPtr.Zero, appIcon);
             var source = HwndSource.FromHwnd(handle);
-            // Docks can query the running window rather than extracting the executable's icon.
+            // Give Windows icon consumers the original image for each standard window icon query.
             HwndSourceHook queryIcon = (IntPtr hwnd, int message, IntPtr kind, IntPtr dpi, ref bool handled) =>
             {
                 const int GetIcon = 0x007F;
-                const int LargeIcon = 1;
-                if (message != GetIcon || kind.ToInt64() != LargeIcon) return IntPtr.Zero;
+                var requestedKind = kind.ToInt64();
+                if (message != GetIcon || requestedKind is < 0 or > 2) return IntPtr.Zero;
                 handled = true;
-                return dockIcon;
+                return appIcon;
             };
             source?.AddHook(queryIcon);
             Closed += (_, _) =>
             {
-                Native.DestroyIcon(dockIcon);
+                Native.DestroyIcon(appIcon);
                 GC.KeepAlive(queryIcon);
             };
         };
@@ -200,17 +201,22 @@ public partial class SettingsWindow : Window
     }
     private void OpenSettingsSearch(object sender,RoutedEventArgs e)
     {
-        var dialog=new SettingsSearchWindow(){Owner=this};
+        var dialog=new SettingsSearchWindow(model.BetaChannelEnabled){Owner=this};
         if(dialog.ShowDialog()==true&&dialog.SelectedSetting is {} setting)NavigateToSetting(setting);
     }
     internal void NavigateToSetting(SettingSearchEntry setting)
     {
         if((setting.Section=="Profiles"||setting.Target is "ChannelBox" or "MixBox")&&!model.Connected){model.Message="Connect Wave Link to manage channel profiles.";ShowSection("Connection");return;}
+        if (setting.Target == "VersionHistory" && !model.BetaChannelEnabled) return;
         ShowSection(setting.Section);
         var page=pageMotion.Keys.FirstOrDefault(p=>p.Name==setting.Section+"Page");
         var target=page==null?null:SettingsSearch.FindTarget(page,setting.Target);
         if(target==null)return;
-        for(DependencyObject? node=target;node!=null;node=LogicalTreeHelper.GetParent(node))if(node is Expander expander)expander.IsExpanded=true;
+        for (DependencyObject? node = target; node != null; node = LogicalTreeHelper.GetParent(node))
+        {
+            if (node is Expander expander) expander.IsExpanded = true;
+            if (node is TabItem tab) tab.IsSelected = true;
+        }
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded,new Action(()=> {target.BringIntoView();if(target.Focusable)target.Focus();}));
     }
     private void ViewReleaseNotes(object sender,RoutedEventArgs e) {ReleaseNotesPanel.IsExpanded=!ReleaseNotesPanel.IsExpanded;if(ReleaseNotesPanel.IsExpanded)ReleaseNotesPanel.BringIntoView();}
