@@ -29,7 +29,7 @@ internal static class ClickActionTests
         Assert(saved.LeftClickAction=="Mute output"&&saved.LeftClickOutput=="a"&&saved.RightClickVolume==35,"Click settings must survive save/load.");
         var copied=ProfileTransfer.Clone(new WheelProfile { Wheels = new() { wheel } }).Wheels[0];Assert(copied.LeftClickAction==wheel.LeftClickAction&&copied.LeftClickOutput=="a"&&copied.RightClickVolume==35,"Profile copies must preserve click settings.");
         var imported=ProfileTransfer.Parse(ProfileTransfer.Serialize(new[]{model.ActiveProfile!}))[0].Wheels[0];Assert(imported.LeftClickOutput=="a"&&imported.RightClickVolume==35,"Profile export/import must preserve actions.");
-        var window=new SettingsWindow(model);Assert(window.FindName("LeftClickSection") is Expander&&window.FindName("RightClickSection") is Expander,"Both click actions must have their own wheel sections.");
+        var window=new SettingsWindow(model);Assert(window.FindName("LeftClickSection") is Border&&window.FindName("RightClickSection") is Border,"Both click actions must have their own wheel sections.");
         var frame=new System.Windows.Threading.DispatcherFrame();System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background,new Action(()=>frame.Continue=false));System.Windows.Threading.Dispatcher.PushFrame(frame);
         wheel.RightClickAction="Mute output";
         var outputs=(ComboBox)window.FindName("RightClickOutputBox");outputs.IsDropDownOpen=true;outputs.SelectedValue="b";window.CommitClickOutput(true);
@@ -39,7 +39,7 @@ internal static class ClickActionTests
         ((ComboBox)window.FindName("LeftClickActionBox")).SelectedItem="Set volume";Assert(wheel.LeftClickAction=="Set volume","The left action selector must edit the selected wheel.");
         wheel.LeftClickAction="Mute output";wheel.LeftClickOutput="a";wheel.RightClickAction="Set volume";
         var panel=new StackPanel{Margin=new Thickness(24),DataContext=model,Resources=window.Resources};panel.SetValue(Control.ForegroundProperty,System.Windows.Media.Brushes.White);
-        foreach(var name in new[]{"LeftClickSection","RightClickSection"}){var section=(Expander)window.FindName(name);((Panel)section.Parent).Children.Remove(section);section.IsExpanded=true;panel.Children.Add(section);}
+        foreach(var name in new[]{"LeftClickSection","RightClickSection"}){var section=(Border)window.FindName(name);((Panel)section.Parent).Children.Remove(section);panel.Children.Add(section);}
         var surface=new Border{Background=new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(16,24,32)),Child=panel};surface.Measure(new Size(520,650));surface.Arrange(new Rect(0,0,520,650));surface.UpdateLayout();
         var bitmap=new System.Windows.Media.Imaging.RenderTargetBitmap(520,650,96,96,System.Windows.Media.PixelFormats.Pbgra32);bitmap.Render(surface);var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));using(var output=File.Create(Path.Combine(directory,"click-action-sections.png")))encoder.Save(output);
         model.UseWindowsAudio=true;var windows=model.WindowsWheel;windows.Available=true;windows.RightClickAction="Mute output";model.ExecuteClick(windows,true);Assert(model.Message.Contains("requires Wave Link"),"Windows audio must explain unsupported output-specific muting.");

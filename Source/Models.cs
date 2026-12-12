@@ -70,32 +70,50 @@ public sealed class Wheel : Observable
     }
 }
 
-public sealed class Preferences
+public class WheelPresentation
+{
+    public bool ShowShiftMarkers { get; set; } = true;
+    public bool ShowOutputMuteIndicators {get;set;}=true;
+    public int WheelSizePercent { get; set; } = 100;
+    public bool AnimateWheels { get; set; } = true;
+    public EffectSettings Effects {get;set;}=new();
+    public string ScreenEdge { get; set; } = "Left";
+    public string MonitorId { get; set; } = "";
+    public int PositionPercent { get; set; } = 50;
+    public int WheelSpacing { get; set; }
+    public int EdgeDistance { get; set; } = 32;
+    internal void Normalize()
+    {
+        Effects ??= new();
+        Effects.Normalize();
+        WheelSizePercent = Math.Clamp(WheelSizePercent, 50, 180);
+        if (ScreenEdge is not ("Left" or "Right" or "Top" or "Bottom")) ScreenEdge = "Left";
+        MonitorId ??= "";
+        PositionPercent = Math.Clamp(PositionPercent, 0, 100);
+        WheelSpacing = Math.Clamp(WheelSpacing, 0, 36);
+        EdgeDistance = Math.Clamp(EdgeDistance, 0, 200);
+    }
+
+    internal WheelPresentation Copy() => JsonSerializer.Deserialize<WheelPresentation>(
+        JsonSerializer.SerializeToElement<WheelPresentation>(this))!;
+}
+
+public sealed class Preferences : WheelPresentation
 {
     public int SchemaVersion { get; set; } = 1;
     public int EdgeWidth { get; set; } = 6;
     public int IdleMilliseconds { get; set; } = 1000;
     public int ScrollStepPercent { get; set; } = 1;
     public int ShiftStepPercent { get; set; } = 20;
-    public bool ShowShiftMarkers { get; set; } = true;
     public bool UseMuteButton {get;set;}
-    public bool ShowOutputMuteIndicators {get;set;}=true;
     public bool ApplicationBlacklistEnabled {get;set;}=true;
     public List<string> BlacklistedApplications {get;set;}=new();
     public bool ScrollAccelerationEnabled { get; set; } = true;
     public bool AutomaticProfilesEnabled { get; set; }
     public string ManualProfileId { get; set; } = "";
     public int PortOverride { get; set; }
-    public int WheelSizePercent { get; set; } = 100;
-    public bool AnimateWheels { get; set; } = true;
-    public EffectSettings Effects {get;set;}=new();
     public Wheel WindowsWheel {get;set;}=new(){Name="Windows Audio",Color="#63CEA4"};
     public string WaveLinkExecutable {get;set;}="";
-    public string ScreenEdge { get; set; } = "Left";
-    public string MonitorId { get; set; } = "";
-    public int PositionPercent { get; set; } = 50;
-    public int WheelSpacing { get; set; }
-    public int EdgeDistance { get; set; } = 32;
     public bool CheckUpdatesAutomatically { get; set; } = true;
     public bool AutoInstallUpdates {get;set;}
     public bool UseWindowsAudio {get;set;}
@@ -119,6 +137,13 @@ public sealed class WheelProfile : Observable
     private string applications="";
     public string Applications { get=>applications;set=>Set(ref applications,value??""); }
     public List<Wheel> Wheels { get; set; } = new();
+    public bool UseCustomPresentation { get; set; }
+    public WheelPresentation? Presentation { get; set; }
+    internal void NormalizePresentation()
+    {
+        Presentation?.Normalize();
+        if (Presentation == null) UseCustomPresentation = false;
+    }
     public override string ToString()=>Name;
 }
 
@@ -136,7 +161,7 @@ public sealed class SettingsStore
             var p = File.Exists(FilePath) ? JsonSerializer.Deserialize<Preferences>(File.ReadAllText(FilePath), options) ?? new() : new Preferences();
             p.Wheels ??= new();
             p.WindowsWheel??=new(){Name="Windows Audio",Color="#63CEA4"};p.WaveLinkExecutable??="";
-            p.Effects??=new();p.Effects.Normalize();
+            p.Normalize();
             p.UpdateChannel=p.UpdateChannel=="Beta"?"Beta":"Stable";
             p.Wheels = p.Wheels.Where(w => w != null).Take(12).ToList();
             if (p.Wheels.Count == 0) p.Wheels.Add(new Wheel());
@@ -149,6 +174,7 @@ public sealed class SettingsStore
             foreach(var profile in p.Profiles)
             {
                 if(string.IsNullOrEmpty(profile.Id)||!profileIds.Add(profile.Id)) { profile.Id=Guid.NewGuid().ToString("N");profileIds.Add(profile.Id); }
+                profile.NormalizePresentation();
                 profile.Wheels=(profile.Wheels??new()).Where(w=>w!=null).Take(12).ToList();
                 if(profile.Wheels.Count==0)profile.Wheels.Add(new Wheel());
                 var wheelIds=new HashSet<string>();
@@ -156,15 +182,12 @@ public sealed class SettingsStore
             }
             var active=p.Profiles.FirstOrDefault(x=>x.Id==p.ActiveProfileId)??p.Profiles[0];
             p.ActiveProfileId=active.Id;p.Wheels=active.Wheels;
-            p.ScreenEdge=new[]{"Left","Right","Top","Bottom"}.Contains(p.ScreenEdge)?p.ScreenEdge:"Left";
-            p.MonitorId??="";p.PositionPercent=Math.Clamp(p.PositionPercent,0,100);p.WheelSpacing=Math.Clamp(p.WheelSpacing,0,36);p.EdgeDistance=Math.Clamp(p.EdgeDistance,0,200);
             p.EdgeWidth = Math.Clamp(p.EdgeWidth, 2, 32);
             p.IdleMilliseconds = Math.Clamp(p.IdleMilliseconds, 500, 5000);
             p.ScrollStepPercent=Math.Clamp(p.ScrollStepPercent,1,10);
             p.ShiftStepPercent=Math.Clamp(p.ShiftStepPercent,5,50);
             p.BlacklistedApplications=(p.BlacklistedApplications??new()).Select(ApplicationBlacklist.Normalize).Where(x=>x!=null).Select(x=>x!).Distinct(StringComparer.OrdinalIgnoreCase).Take(50).ToList();
             if(!p.Profiles.Any(x=>x.Id==p.ManualProfileId))p.ManualProfileId=active.Id;
-            p.WheelSizePercent = Math.Clamp(p.WheelSizePercent, 50, 180);
             p.PortOverride = p.PortOverride is >= 1024 and <= 65535 ? p.PortOverride : 0;
             return p;
         }

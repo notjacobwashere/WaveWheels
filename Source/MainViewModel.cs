@@ -23,7 +23,63 @@ public sealed class MainViewModel : Observable
     private MixerSnapshot snapshot = new(false, "Looking for Wave Link…", "", Array.Empty<Channel>(), Array.Empty<Mix>());
     private readonly bool isolated;
     public Preferences Preferences { get; }
-    public EffectSettings Effects=>Preferences.Effects;
+    private WheelPresentation Presentation =>
+        Connected && activeProfile is { UseCustomPresentation: true, Presentation: { } custom } ? custom : Preferences;
+    public EffectSettings Effects => Presentation.Effects;
+    private EffectSettings? observedEffects;
+
+    public bool UseProfilePresentation
+    {
+        get => activeProfile?.UseCustomPresentation == true;
+        set
+        {
+            if (!Connected || activeProfile is not { } profile || profile.UseCustomPresentation == value) return;
+            if (value) profile.Presentation ??= Preferences.Copy();
+            profile.UseCustomPresentation = value;
+            RefreshPresentation();
+            LayoutChanged?.Invoke();
+            ScheduleSave();
+        }
+    }
+
+    private void PresentationEffectsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        RefreshAnimationOptions();
+        Changed(nameof(EffectColorStatus));
+        ScheduleSave();
+        AppearanceChanged?.Invoke();
+    }
+
+    private void ObservePresentationEffects()
+    {
+        if (ReferenceEquals(observedEffects, Effects)) return;
+        if (observedEffects != null) observedEffects.PropertyChanged -= PresentationEffectsChanged;
+        observedEffects = Effects;
+        observedEffects.PropertyChanged += PresentationEffectsChanged;
+    }
+
+    private void RefreshPresentation()
+    {
+        ObservePresentationEffects();
+        Changed(nameof(UseProfilePresentation));
+        Changed(nameof(Effects));
+        Changed(nameof(EffectColorStatus));
+        Changed(nameof(ShowShiftMarkers));
+        Changed(nameof(ShowOutputMuteIndicators));
+        Changed(nameof(WheelSizePercent));
+        Changed(nameof(WheelSizeLabel));
+        Changed(nameof(PreviewHeight));
+        RefreshPreviewSize();
+        Changed(nameof(ScreenEdge));
+        Changed(nameof(MonitorId));
+        Changed(nameof(PositionPercent));
+        Changed(nameof(WheelSpacing));
+        Changed(nameof(EdgeDistance));
+        RefreshAnimationOptions();
+        InputSettingsChanged?.Invoke();
+        RefreshMonitors();
+        AppearanceChanged?.Invoke();
+    }
     private readonly IWindowsMasterAudio windowsAudio;
     private readonly bool canWriteWindowsAudio;
     private readonly DispatcherTimer windowsAudioTimer=new(){Interval=TimeSpan.FromMilliseconds(150)};
@@ -95,19 +151,19 @@ public sealed class MainViewModel : Observable
     public string ScrollStepLabel=>ScrollStepPercent+"% per notch";
     public int ShiftStepPercent {get=>Preferences.ShiftStepPercent;set {value=Math.Clamp(value,5,50);if(value==Preferences.ShiftStepPercent)return;Preferences.ShiftStepPercent=value;Changed();Changed(nameof(ShiftStepLabel));ScheduleSave();InputSettingsChanged?.Invoke();}}
     public string ShiftStepLabel=>ShiftStepPercent+"% while holding Shift";
-    public bool ShowShiftMarkers {get=>Preferences.ShowShiftMarkers;set {if(value==Preferences.ShowShiftMarkers)return;Preferences.ShowShiftMarkers=value;Changed();ScheduleSave();InputSettingsChanged?.Invoke();}}
-    public bool ShowOutputMuteIndicators {get=>Preferences.ShowOutputMuteIndicators;set {if(value==Preferences.ShowOutputMuteIndicators)return;Preferences.ShowOutputMuteIndicators=value;Changed();ScheduleSave();InputSettingsChanged?.Invoke();}}
+    public bool ShowShiftMarkers {get=>Presentation.ShowShiftMarkers;set {if(value==Presentation.ShowShiftMarkers)return;Presentation.ShowShiftMarkers=value;Changed();ScheduleSave();InputSettingsChanged?.Invoke();}}
+    public bool ShowOutputMuteIndicators {get=>Presentation.ShowOutputMuteIndicators;set {if(value==Presentation.ShowOutputMuteIndicators)return;Presentation.ShowOutputMuteIndicators=value;Changed();ScheduleSave();InputSettingsChanged?.Invoke();}}
     public bool UseMuteButton {get=>Preferences.UseMuteButton;set {if(value==Preferences.UseMuteButton)return;Preferences.UseMuteButton=value;Changed();ScheduleSave();InputSettingsChanged?.Invoke();}}
     public bool ScrollAccelerationEnabled {get=>Preferences.ScrollAccelerationEnabled;set {if(value==Preferences.ScrollAccelerationEnabled)return;Preferences.ScrollAccelerationEnabled=value;Changed();ScheduleSave();InputSettingsChanged?.Invoke();}}
     public int IdleMilliseconds {get=>Preferences.IdleMilliseconds;set {value=Math.Clamp(value,500,5000);if(value==Preferences.IdleMilliseconds)return;Preferences.IdleMilliseconds=value;Changed();Changed(nameof(IdleLabel));ScheduleSave();}}
     public string IdleLabel=>(IdleMilliseconds/1000d).ToString("0.0")+" seconds";
     public event Action? InputSettingsChanged;
     public WheelProfile? ActiveProfile { get=>activeProfile; set { if(value!=null&&value!=activeProfile&&Profiles.Contains(value))SwitchProfile(value); } }
-    public string ScreenEdge { get=>Preferences.ScreenEdge;set { if(!Edges.Contains(value)||value==Preferences.ScreenEdge)return;Preferences.ScreenEdge=value;Changed();ScheduleSave();AppearanceChanged?.Invoke(); } }
-    public string MonitorId { get=>Preferences.MonitorId;set {if(value==null||value==Preferences.MonitorId)return;Preferences.MonitorId=value;Changed();ScheduleSave();AppearanceChanged?.Invoke(); } }
-    public int PositionPercent { get=>Preferences.PositionPercent;set { value=Math.Clamp(value,0,100);if(value==Preferences.PositionPercent)return;Preferences.PositionPercent=value;Changed();ScheduleSave();AppearanceChanged?.Invoke(); } }
-    public int WheelSpacing { get=>Preferences.WheelSpacing;set { value=Math.Clamp(value,0,36);if(value==Preferences.WheelSpacing)return;Preferences.WheelSpacing=value;Changed();ScheduleSave();LayoutChanged?.Invoke(); } }
-    public int EdgeDistance {get=>Preferences.EdgeDistance;set {value=Math.Clamp(value,0,200);if(value==Preferences.EdgeDistance)return;Preferences.EdgeDistance=value;Changed();ScheduleSave();AppearanceChanged?.Invoke();}}
+    public string ScreenEdge { get=>Presentation.ScreenEdge;set { if(!Edges.Contains(value)||value==Presentation.ScreenEdge)return;Presentation.ScreenEdge=value;Changed();ScheduleSave();AppearanceChanged?.Invoke(); } }
+    public string MonitorId { get=>Presentation.MonitorId;set {if(value==null||value==Presentation.MonitorId)return;Presentation.MonitorId=value;Changed();ScheduleSave();AppearanceChanged?.Invoke(); } }
+    public int PositionPercent { get=>Presentation.PositionPercent;set { value=Math.Clamp(value,0,100);if(value==Presentation.PositionPercent)return;Presentation.PositionPercent=value;Changed();ScheduleSave();AppearanceChanged?.Invoke(); } }
+    public int WheelSpacing { get=>Presentation.WheelSpacing;set { value=Math.Clamp(value,0,36);if(value==Presentation.WheelSpacing)return;Presentation.WheelSpacing=value;Changed();ScheduleSave();LayoutChanged?.Invoke(); } }
+    public int EdgeDistance {get=>Presentation.EdgeDistance;set {value=Math.Clamp(value,0,200);if(value==Presentation.EdgeDistance)return;Presentation.EdgeDistance=value;Changed();ScheduleSave();AppearanceChanged?.Invoke();}}
     private bool isPreviewing;
     public bool IsPreviewing=>isPreviewing;
     public string PreviewButtonLabel=>IsPreviewing?"■  Stop preview":"↗  Preview wheels";
@@ -226,8 +282,8 @@ public sealed class MainViewModel : Observable
     public string StartupDescription { get { try { return isolated ? "Isolated test profile · startup registration disabled" : startup.Description; } catch { return "Windows startup registration is unavailable."; } } }
     public int WheelSizePercent
     {
-        get => Preferences.WheelSizePercent;
-        set { value = Math.Clamp(value, 50, 180); if (value == Preferences.WheelSizePercent) return; Preferences.WheelSizePercent = value; Changed(); Changed(nameof(WheelSizeLabel)); Changed(nameof(PreviewWidth));Changed(nameof(PreviewHeight)); ScheduleSave(); AppearanceChanged?.Invoke(); }
+        get => Presentation.WheelSizePercent;
+        set { value = Math.Clamp(value, 50, 180); if (value == Presentation.WheelSizePercent) return; Presentation.WheelSizePercent = value; Changed(); Changed(nameof(WheelSizeLabel)); Changed(nameof(PreviewWidth));Changed(nameof(PreviewHeight)); ScheduleSave(); AppearanceChanged?.Invoke(); }
     }
     public string WheelSizeLabel => WheelSizePercent + "%";
     public double PreviewCanvasWidth
@@ -260,8 +316,8 @@ public sealed class MainViewModel : Observable
     private void RefreshAnimationOptions() {Changed(nameof(AnimateOverlay));Changed(nameof(AnimateInterface));Changed(nameof(AnimateHover));Changed(nameof(AnimateArc));Changed(nameof(AnimateNumbers));Changed(nameof(AnimateVolumeBob));Changed(nameof(AnimateShift));Changed(nameof(AnimateMute));Changed(nameof(AnimateUnmute));Changed(nameof(AnimateLimit));Changed(nameof(AnimateClick));Changed(nameof(AnimateMaximum));Changed(nameof(AnimateWheels));Changed(nameof(AnimationControlsEnabled));Changed(nameof(InterfaceAnimationsEnabled));Changed(nameof(OverlayAnimationsEnabled));}
     public bool AnimateWheels
     {
-        get => Preferences.AnimateWheels&&!Effects.PerformanceMode;
-        set { if (value == Preferences.AnimateWheels) return; Preferences.AnimateWheels = value; Changed();RefreshAnimationOptions(); ScheduleSave(); AppearanceChanged?.Invoke(); }
+        get => Presentation.AnimateWheels&&!Effects.PerformanceMode;
+        set { if (value == Presentation.AnimateWheels) return; Presentation.AnimateWheels = value; Changed();RefreshAnimationOptions(); ScheduleSave(); AppearanceChanged?.Invoke(); }
     }
     public int WheelCount { get => Wheels.Count; set { if(!Connected)return;value = Math.Clamp(value, 1, 12); while (Wheels.Count < value) AddWheel(); while (Wheels.Count > value) RemoveWheel(Wheels[^1]); } }
     public Wheel? SelectedWheel
@@ -281,7 +337,7 @@ public sealed class MainViewModel : Observable
         windowsAudio=audio??new WindowsMasterAudio();canWriteWindowsAudio=!isolated||audio!=null;
         this.store = store; this.isolated = isolated;
         Preferences = store.Load();
-        Effects.PropertyChanged+=(_,_)=> {RefreshAnimationOptions();ScheduleSave();Changed(nameof(EffectColorStatus));AppearanceChanged?.Invoke();};
+        ObservePresentationEffects();
         BlacklistedApplications=new(Preferences.BlacklistedApplications);
         notifiedVersion=Preferences.LastNotifiedUpdate;
         if(Preferences.Profiles.Count==0)Preferences.Profiles.Add(new WheelProfile { Wheels=Preferences.Wheels });
@@ -353,7 +409,7 @@ public sealed class MainViewModel : Observable
         if(selected!=MonitorId)
         {
             // Identity migration does not change geometry; refresh callers already update placement/hit data.
-            Preferences.MonitorId=selected;Changed(nameof(MonitorId));ScheduleSave();
+            Presentation.MonitorId=selected;Changed(nameof(MonitorId));ScheduleSave();
         }
     }
     private void ProfileChanged(object? sender,PropertyChangedEventArgs e) {if(e.PropertyName==nameof(WheelProfile.Applications))automation.Reset();ScheduleSave();}
@@ -376,8 +432,9 @@ public sealed class MainViewModel : Observable
         foreach(var w in Wheels)w.PropertyChanged-=WheelChanged;
         Wheels.Clear();foreach(var w in profile.Wheels) {Wheels.Add(w);w.PropertyChanged+=WheelChanged;}
         switchingProfile=false;activeProfile=profile;Preferences.ActiveProfileId=profile.Id;
+        RefreshPresentation();
         SelectedWheel=Wheels.FirstOrDefault();UpdatePositions();Update(snapshot);
-        Changed(nameof(ActiveProfile));Changed(nameof(WheelCount));ScheduleSave();LayoutChanged?.Invoke();
+        Changed(nameof(ActiveProfile));Changed(nameof(WheelCount));Changed(nameof(DisplayWheelCount));ScheduleSave();LayoutChanged?.Invoke();
     }
     public void AddProfile(bool duplicate)
     {
@@ -484,7 +541,7 @@ public sealed class MainViewModel : Observable
         if(switchingProfile)return;
         if (e.OldItems != null) foreach (Wheel w in e.OldItems) w.PropertyChanged -= WheelChanged;
         if (e.NewItems != null) foreach (Wheel w in e.NewItems) w.PropertyChanged += WheelChanged;
-        UpdatePositions(); Changed(nameof(WheelCount));Changed(nameof(DisplayWheelCount)); ScheduleSave(); Update(snapshot); LayoutChanged?.Invoke();
+        UpdatePositions(); Changed(nameof(WheelCount));Changed(nameof(DisplayWheelCount));Changed(nameof(CanAddWheel));Changed(nameof(CanRemoveWheel)); ScheduleSave(); Update(snapshot); LayoutChanged?.Invoke();
     }
     private void WindowsWheelChanged(object? sender,PropertyChangedEventArgs e) {if(e.PropertyName is nameof(Wheel.Name) or nameof(Wheel.Color) or nameof(Wheel.MaximumVolumePercent)||e.PropertyName?.Contains("Click")==true)ScheduleSave();if(e.PropertyName==nameof(Wheel.Name))RefreshPreviewSize();}
     private void WheelChanged(object? sender, PropertyChangedEventArgs e)
@@ -515,8 +572,8 @@ public sealed class MainViewModel : Observable
         ReplaceChoices(Channels, choices.ToArray());
         UpdateMixChoices(); SyncWheels();
         Changed(nameof(CanUndoWheelDeletion));Changed(nameof(Status)); Changed(nameof(Connected)); Changed(nameof(ConnectionLabel)); Changed(nameof(ChannelCount));
-        Changed(nameof(DisplayWheels));Changed(nameof(DisplayWheelCount));Changed(nameof(EditorWheel));RefreshPreviewSize();Changed(nameof(AudioModeTitle));Changed(nameof(AudioModeDescription));Changed(nameof(ModeAccent));Changed(nameof(WindowsAudioStatus));Changed(nameof(WheelArrangementHint));
-        if(modeChanged) {if(!Connected&&!isolated)RefreshWindowsAudio();SelectionChanged?.Invoke();LayoutChanged?.Invoke();Message=Connected?"":"Wave Link disconnected. Switched to your saved Windows audio wheel.";}
+        Changed(nameof(DisplayWheels));Changed(nameof(DisplayWheelCount));Changed(nameof(CanAddWheel));Changed(nameof(CanRemoveWheel));Changed(nameof(EditorWheel));RefreshPreviewSize();Changed(nameof(AudioModeTitle));Changed(nameof(AudioModeDescription));Changed(nameof(ModeAccent));Changed(nameof(WindowsAudioStatus));Changed(nameof(WheelArrangementHint));
+        if(modeChanged) {RefreshPresentation();if(!Connected&&!isolated)RefreshWindowsAudio();SelectionChanged?.Invoke();LayoutChanged?.Invoke();Message=Connected?"":"Wave Link disconnected. Switched to your saved Windows audio wheel.";}
         StateChanged?.Invoke();
     }
     private void SyncWheels()
@@ -560,9 +617,11 @@ public sealed class MainViewModel : Observable
         for (var i = list.Count - 1; i >= 0; i--) if (!next.Contains(list[i])) list.RemoveAt(i);
         foreach (var item in next) if (!list.Contains(item)) list.Add(item);
     }
+    public bool CanAddWheel => Connected && Wheels.Count < 12;
+    public bool CanRemoveWheel => Connected && Wheels.Count > 1;
     public void AddWheel()
     {
-        if (!Connected||Wheels.Count >= 12) return;
+        if (!CanAddWheel) return;
         var colors = new[] { "#36BBD3", "#DA5DAD", "#A99AFF", "#63CEA4", "#F4B16F" };
         var w = new Wheel { Name = "Wheel " + (Wheels.Count + 1), Color = colors[Wheels.Count % colors.Length] };
         Wheels.Add(w); SelectedWheel = w;
@@ -693,5 +752,5 @@ public sealed class MainViewModel : Observable
         try {Preferences.BlacklistedApplications=BlacklistedApplications.ToList(); Preferences.Wheels = Wheels.ToList();if(activeProfile!=null) {activeProfile.Wheels=Preferences.Wheels;Preferences.ActiveProfileId=activeProfile.Id;}Preferences.Profiles=Profiles.ToList(); store.Save(Preferences); SaveStatus = "All changes saved"; }
         catch (Exception ex) { SaveStatus = "Could not save changes"; Message = ex.Message; App.WriteLog("Settings: " + ex.Message); }
     }
-    public void Dispose() {windowsAudioTimer.Stop();WindowsWheel.PropertyChanged-=WindowsWheelChanged;foregroundMonitor?.Dispose(); foregroundTimer.Stop();updateTimer.Stop();updateLifetime.Cancel();Save(); Client.Dispose(); }
+    public void Dispose() {if (observedEffects != null) observedEffects.PropertyChanged -= PresentationEffectsChanged;windowsAudioTimer.Stop();WindowsWheel.PropertyChanged-=WindowsWheelChanged;foregroundMonitor?.Dispose(); foregroundTimer.Stop();updateTimer.Stop();updateLifetime.Cancel();Save(); Client.Dispose(); }
 }

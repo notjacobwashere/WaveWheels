@@ -20,6 +20,12 @@ internal static class RedesignTests
         var previousRules = previous.Applications;
         previous.Applications = "music.exe, game.exe";
         var originalWheels = model.Wheels.ToArray();
+        var sharedStretch = model.Preferences.Effects.WheelStretchPercent;
+        var sharedEdge = model.Preferences.ScreenEdge;
+        model.UseProfilePresentation = true;
+        model.Effects.WheelStretchPercent = 165;
+        model.Effects.LegacyWheelStyle = true;
+        model.ScreenEdge = "Right";
 
         duplicateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         var copy = model.ActiveProfile!;
@@ -27,12 +33,26 @@ internal static class RedesignTests
             !model.Wheels.Select(w => w.Name).SequenceEqual(originalWheels.Select(w => w.Name)) ||
             model.Wheels.Zip(originalWheels).Any(pair => pair.First.Id == pair.Second.Id))
             throw new Exception("Duplicate layout must copy app rules and the ordered wheels with fresh IDs.");
+        if (!model.UseProfilePresentation || model.Effects.WheelStretchPercent != 165 ||
+            !model.Effects.LegacyWheelStyle || model.ScreenEdge != "Right")
+            throw new Exception("Duplicating profiles must include current appearance and placement.");
+        var transferred = ProfileTransfer.Parse(ProfileTransfer.Serialize(new[] { copy }))[0];
+        if (!transferred.UseCustomPresentation || transferred.Presentation?.Effects.WheelStretchPercent != 165 ||
+            transferred.Presentation.ScreenEdge != "Right")
+            throw new Exception("Profile import/export must preserve custom presentation.");
+        model.Effects.WheelStretchPercent = 70;
+        if (previous.Presentation!.Effects.WheelStretchPercent != 165 ||
+            model.Preferences.Effects.WheelStretchPercent != sharedStretch || model.Preferences.ScreenEdge != sharedEdge)
+            throw new Exception("Profile edits must be independent of the original and shared appearance.");
         model.Wheels[0].Name = "Independent copy";
         copy.Applications = "";
         if (originalWheels[0].Name == "Independent copy" || previous.Applications != "music.exe, game.exe")
             throw new Exception("Editing a duplicate must not edit the original layout.");
         previous.Applications = previousRules;
         removeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (model.Effects.WheelStretchPercent != 165) throw new Exception("Switching back must restore the original profile appearance.");
+        model.UseProfilePresentation = false;
+        if (model.Effects.WheelStretchPercent != sharedStretch || model.ScreenEdge != sharedEdge) throw new Exception("Disabling overrides must restore shared presentation.");
         if(model.Profiles.Count!=count)throw new Exception("The profile menu must remove the selected layout.");
         ((Button)window.FindName("SettingsNav")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));root.UpdateLayout();
         var group=Children((FrameworkElement)window.FindName("SettingsPage")).OfType<Expander>().Single(e=>e.Header.ToString()=="Scroll and Shift steps");group.IsExpanded=true;root.UpdateLayout();

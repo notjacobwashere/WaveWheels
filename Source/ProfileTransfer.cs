@@ -44,7 +44,11 @@ internal static class ProfileTransfer
             foreach(var wheel in profile.Wheels)
                 if(wheel==null||wheel.Name.Length>32||wheel.ChannelId.Length>512||wheel.MixId.Length>512||wheel.LeftClickOutput.Length>512||wheel.RightClickOutput.Length>512||!Regex.IsMatch(wheel.Color,"^#[0-9A-Fa-f]{6}$"))throw new InvalidDataException("A wheel has an invalid name, color, or binding.");
         }
-        foreach (var profile in bundle.Profiles) AssignNewIds(profile);
+        foreach (var profile in bundle.Profiles)
+        {
+            profile.NormalizePresentation();
+            AssignNewIds(profile);
+        }
         return bundle.Profiles;
     }
 }

@@ -23,7 +23,7 @@ internal static class Beta4PolishTests
         Click(window,"ConnectionNav");Flush(root,1160,860);
         Assert(((FrameworkElement)window.FindName("PreferenceTabs")).Visibility==Visibility.Visible&&((Button)window.FindName("SettingsNav")).FontWeight==FontWeights.SemiBold,"Connection must stay inside Settings with its sibling tabs visible.");
         Click(window,"UpdatesNav");Flush(root,1160,860);
-        Assert(((FrameworkElement)window.FindName("SectionTabs")).Visibility==Visibility.Collapsed&&((ComboBox)window.FindName("UpdateChannelPicker")).Visibility==Visibility.Visible,"Updates must show channel selection directly, without unrelated section tabs.");
+        Assert(new[]{"WheelTabs","AppearanceTabs","PreferenceTabs"}.All(name=>((FrameworkElement)window.FindName(name)).Visibility==Visibility.Collapsed)&&((ComboBox)window.FindName("UpdateChannelPicker")).Visibility==Visibility.Visible,"Updates must show channel selection directly, without unrelated section tabs.");
         ((Expander)window.FindName("VersionHistory")).IsExpanded=false;
         Save(root,Path.Combine(directory,"updates-clean.png"),1160,860);
         var oldEdge=model.ScreenEdge;var oldSize=model.WheelSizePercent;

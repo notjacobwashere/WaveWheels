@@ -46,7 +46,7 @@ public partial class App : Application
             // Older releases otherwise swallow a launch of the new executable silently.
             var older = FindDifferentRunningVersion();
             if (older != null)
-                MessageBox.Show($"WaveWheels {ReleaseUpdates.FormatVersion(older)} is still running. Quit WaveWheels from its system tray menu, then open version {ReleaseUpdates.FormatVersion(ReleaseUpdates.CurrentVersion)} again. Your saved wheels will be kept.", "Wave Wheels update", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show($"WaveWheels {ReleaseUpdates.FormatVersion(older)} is still running. Quit WaveWheels from its system tray menu, then open version {ReleaseUpdates.FormatVersion(ReleaseUpdates.CurrentVersion)} again. Your saved wheels will be kept.", "WaveWheels update", MessageBoxButton.OK, MessageBoxImage.Information);
             else if(e.Args.Contains("--settings")||e.Args.Contains("--setup")) settingsSignal.Set();
             Shutdown();return;
         }
@@ -99,7 +99,7 @@ public partial class App : Application
         menu.Items.Add("Check for updates",null,async(_,_)=>await model.CheckForUpdatesAsync());
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Quit WaveWheels",null,(_,_)=>Dispatcher.BeginInvoke(()=>Shutdown()));
-        tray=new Forms.NotifyIcon {Text="Wave Wheels · scroll at the left screen edge",Icon=CreateIcon(),ContextMenuStrip=menu,Visible=true};
+        tray=new Forms.NotifyIcon {Text="WaveWheels",Icon=CreateIcon(),ContextMenuStrip=menu,Visible=true};
         tray.MouseClick+=(_,e)=>{if(e.Button==Forms.MouseButtons.Left)Dispatcher.BeginInvoke(OpenConfiguration);};
     }
     private static string? FindDifferentRunningVersion()

@@ -74,7 +74,7 @@ public partial class SettingsWindow : Window
         void PreviewInputSettings() {SelectedPreview.ScrollStepPercent=model.ScrollStepPercent;SelectedPreview.ShiftStepPercent=model.ShiftStepPercent;SelectedPreview.ShowShiftMarkers=model.ShowShiftMarkers;SelectedPreview.ShowOutputMuteIndicators=model.ShowOutputMuteIndicators;SelectedPreview.ScrollAccelerationEnabled=model.ScrollAccelerationEnabled;SelectedPreview.ResetScroll();}
         PreviewInputSettings();model.InputSettingsChanged+=PreviewInputSettings;
         RefreshNavigation();
-        Closing += (_,e) => { if (!App.Exiting) { e.Cancel = true; model.Save(); Hide(); WheelAppearanceSection.IsExpanded = false; } };
+        Closing += (_,e) => { if (!App.Exiting) { e.Cancel = true; model.Save(); Hide(); WheelEditorViews.SelectedIndex = 0; } };
         SourceInitialized += (_, _) =>
         {
             var handle = new WindowInteropHelper(this).Handle;
@@ -340,13 +340,17 @@ public partial class SettingsWindow : Window
     private void OpenBetaRelease(object sender,RoutedEventArgs e)=>model.OpenBetaReleasePage();
     private async void InstallStable(object sender,RoutedEventArgs e)=>await model.InstallStableAsync();
     private void OpenRelease(object sender,RoutedEventArgs e)=>model.OpenReleasePage();
-    private void Add(object sender,RoutedEventArgs e) => model.AddWheel();
-    private void IncreaseWheelCount(object sender,RoutedEventArgs e)=>model.DisplayWheelCount=Math.Min(12,model.DisplayWheelCount+1);
-    private void DecreaseWheelCount(object sender,RoutedEventArgs e)=>model.DisplayWheelCount=Math.Max(1,model.DisplayWheelCount-1);
-    private void Remove(object sender,RoutedEventArgs e) => model.RemoveWheel();
+    private void Add(object sender, RoutedEventArgs e)
+    {
+        if (!model.CanAddWheel) return;
+        model.AddWheel();
+        WheelEditorViews.SelectedIndex = 0;
+        if (model.EditorWheel is { } wheel) WheelList.ScrollIntoView(wheel);
+    }
+
+
+    private void RemoveWheelRow(object sender, RoutedEventArgs e) { if (sender is Button { Tag: Wheel wheel }) model.RemoveWheel(wheel); }
     private void UndoWheelDeletion(object sender,RoutedEventArgs e)=>model.UndoWheelDeletion();
-    private void RowUp(object sender,RoutedEventArgs e) { if(sender is Button {Tag:Wheel wheel}) { model.SelectedWheel=wheel; AnimateReorder(()=>model.Move(-1)); } }
-    private void RowDown(object sender,RoutedEventArgs e) { if(sender is Button {Tag:Wheel wheel}) { model.SelectedWheel=wheel; AnimateReorder(()=>model.Move(1)); } }
     private void Preview(object sender,RoutedEventArgs e) => model.Preview();
     private void Reconnect(object sender,RoutedEventArgs e) => model.Reconnect();
     private void FindAndStartWaveLink(object sender,RoutedEventArgs e)

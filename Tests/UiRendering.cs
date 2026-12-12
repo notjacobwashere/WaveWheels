@@ -39,7 +39,7 @@ internal static class UiRendering
                 foreach(var wheel in vm.Wheels)wheel.MaximumVolumePercent=100;
                 vm.Message="";
                 var window=new SettingsWindow(vm);
-                if (((Expander)window.FindName("WheelAppearanceSection")).IsExpanded) throw new Exception("Wheel Appearance must start collapsed.");
+                if (((TabControl)window.FindName("WheelEditorViews")).SelectedIndex != 0) throw new Exception("The wheel editor must open on Design.");
                 UpdateTests.ViewModel(Path.Combine(Path.GetDirectoryName(path)!,"update-lifecycle-"+Guid.NewGuid().ToString("N")));
                 Console.WriteLine("UI: constructed studio");
                 var root=(FrameworkElement)window.Content;
@@ -80,7 +80,7 @@ internal static class UiRendering
                 {
                     ((Button)window.FindName(section+"Nav")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));root.UpdateLayout();
                     if(((FrameworkElement)window.FindName(section+"Page")).Visibility!=Visibility.Visible)throw new Exception(section+" navigation failed.");
-                    if(section=="Profiles"&&!Descendants((ComboBox)window.FindName("ProfilePicker")).OfType<TextBlock>().Any(t=>t.Text==vm.ActiveProfile!.Name))throw new Exception("The profile picker must show its friendly name.");
+                    if(section=="Profiles"&&!Descendants((ListBox)window.FindName("ProfilePicker")).OfType<TextBlock>().Any(t=>t.Text==vm.ActiveProfile!.Name))throw new Exception("The profile picker must show its friendly name.");
                     if(section=="Effects")
                     {
                         if(((WheelControl)window.FindName("EffectsDemo")).Effects!=vm.Effects)throw new Exception("Effects preview must share the live settings object.");

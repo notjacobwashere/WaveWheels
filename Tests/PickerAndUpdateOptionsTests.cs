@@ -11,6 +11,21 @@ using WaveWheels;
 internal static class PickerAndUpdateOptionsTests
 {
     private static void Assert(bool value,string message){if(!value)throw new Exception(message);}
+    private static Button FindRowButton(DependencyObject root)
+    {
+        if (root is Button button) return button;
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            if (TryFind(VisualTreeHelper.GetChild(root, i)) is { } found) return found;
+        throw new Exception("Missing wheel row remove button.");
+
+        static Button? TryFind(DependencyObject element)
+        {
+            if (element is Button candidate) return candidate;
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
+                if (TryFind(VisualTreeHelper.GetChild(element, i)) is { } child) return child;
+            return null;
+        }
+    }
     internal static void Run(MainViewModel model,SettingsWindow window,FrameworkElement root,string directory)
     {
         var picker=new ColorPickerWindow("#FFFB00");
@@ -21,9 +36,17 @@ internal static class PickerAndUpdateOptionsTests
         Assert(picker.CommitHex("fffb00")&&ColorPickerWindow.FromHsv(360,1,1)==Colors.Red,"Hex input and the hue wrap must remain synchronized.");
         var contents=(FrameworkElement)picker.Content;picker.Content=null;contents.Resources=picker.Resources;System.Windows.Documents.TextElement.SetForeground(contents,Brushes.White);System.Windows.Documents.TextElement.SetFontFamily(contents,new FontFamily("Segoe UI"));System.Windows.Documents.TextElement.SetFontSize(contents,14);contents.Measure(new Size(448,640));contents.Arrange(new Rect(0,0,448,640));contents.UpdateLayout();
         var bitmap=new RenderTargetBitmap(448,640,96,96,PixelFormats.Pbgra32);bitmap.Render(contents);var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bitmap));using(var stream=File.Create(Path.Combine(directory,"color-picker.png")))png.Save(stream);
-        var count=model.DisplayWheelCount;
-        ((Button)window.FindName("IncreaseWheelCountButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Assert(model.DisplayWheelCount==Math.Min(12,count+1),"Plus must increase the actual wheel count.");
-        ((Button)window.FindName("DecreaseWheelCountButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Assert(model.DisplayWheelCount==count,"Minus must decrease the actual wheel count.");
+        window.ShowSection("Wheels");
+        var count = model.DisplayWheelCount;
+        ((Button)window.FindName("AddWheelButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert(model.DisplayWheelCount == count + 1 && model.SelectedWheel == model.Wheels.Last(), "Add wheel must select the new wheel.");
+        root.UpdateLayout();
+        var list = (ListBox)window.FindName("WheelList");
+        var added = model.SelectedWheel!;
+        var row = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(added);
+        var remove = FindRowButton(row);
+        remove.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert(model.DisplayWheelCount == count && !model.Wheels.Contains(added) && model.CanUndoWheelDeletion, "The row action must remove its own wheel and enable Undo.");
         var ids=model.Wheels.Select(w=>w.Id).ToArray();model.UseWindowsAudio=true;Assert(!model.Connected&&model.DisplayWheelCount==1&&ReferenceEquals(model.EditorWheel,model.WindowsWheel),"Manual Windows mode must show the independent Windows wheel.");
         var stale=model.Wheels[0];var level=stale.Level;model.SetLevel(stale,.12);Assert(stale.Level==level,"Manual Windows mode must reject stale Wave Link writes.");
         model.UseWindowsAudio=false;Assert(model.Connected&&ids.SequenceEqual(model.Wheels.Select(w=>w.Id)),"Returning to Wave Link must preserve its layout and bindings.");
@@ -37,6 +60,6 @@ internal static class PickerAndUpdateOptionsTests
         vm.RunStartupUpdateCoreAsync(false,Check,Install).GetAwaiter().GetResult();Assert(checks==0&&installs==0,"Manual launches must never auto-install.");
         vm.RunStartupUpdateCoreAsync(true,Check,Install).GetAwaiter().GetResult();Assert(checks==1&&installs==1,"Opted-in sign-in launches must check and install an available update.");
         vm.Preferences.AutoInstallUpdates=false;vm.RunStartupUpdateCoreAsync(true,Check,Install).GetAwaiter().GetResult();Assert(checks==1&&installs==1,"Disabled automatic updates must not run.");vm.Dispose();
-        Console.WriteLine("PASS: opaque RGB/HSV/hex picker, wheel counter, manual audio mode and stale-write protection, repair reinstall/failure, and sign-in-only automatic updates.");
+        Console.WriteLine("PASS: opaque RGB/HSV/hex picker, wheel row actions, manual audio mode and stale-write protection, repair reinstall/failure, and sign-in-only automatic updates.");
     }
 }

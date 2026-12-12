@@ -13,7 +13,7 @@ namespace WaveWheels;
 
 internal sealed record SettingSearchEntry(string Title,string Section,string Target,string Keywords)
 {
-    public string Location=>Section switch {"Effects"=>"Appearance / Effects","Placement"=>"Appearance / Placement","Settings"=>"Settings / Controls","Startup"=>"Settings / Startup","Connection"=>"Settings / Connection",_=>Section};
+    public string Location=>Section switch {"Effects"=>"Appearance","Placement"=>"Appearance / Placement","Settings"=>"Settings / Controls","Startup"=>"Settings / Startup","Connection"=>"Settings / Connection",_=>Section};
 }
 internal static class SettingsSearch
 {
@@ -54,7 +54,7 @@ internal static class SettingsSearch
         new("Wheel color","Wheels","ColorBox","colour accent hex picker"),
         new("Left-click action","Wheels","LeftClickSection","mute output volume click"),
         new("Right-click action","Wheels","RightClickSection","mute output volume click"),
-        new("Wheel count","Wheels","CountBox","add remove number wheels"),
+        new("Add or remove wheels","Wheels","AddWheelButton","add remove number wheels"),
         new("Wheel label","Wheels","Wheel name","rename title name"),
         new("Wave Link input channel","Wheels","ChannelBox","bind connection input"),
         new("Mix scope","Wheels","MixBox","monitor stream personal mix"),
