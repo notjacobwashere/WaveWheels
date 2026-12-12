@@ -18,6 +18,7 @@ internal sealed record SettingSearchEntry(string Title,string Section,string Tar
 internal static class SettingsSearch
 {
     internal static readonly SettingSearchEntry[] Entries={
+        new("Legacy wheel style","Effects","LegacyWheelStyleToggle","arc ring shape"),
         new("Wheel size","Effects","WheelSizeSlider","scale zoom bigger smaller"),
         new("Animations","Effects","Animate wheels","motion enable disable toggle"),
         new("Shift increment dots","Effects","ShowShiftMarkersToggle","markers precision step"),

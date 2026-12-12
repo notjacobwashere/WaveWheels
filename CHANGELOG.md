@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0-beta.3
+
+- Redesigned the WaveWheels icon with a symmetrical opening at the bottom.
+- The volume arc now starts at the lower left and ends at the lower right. Enable **Legacy wheel style** under **Appearance → Wheel style and size** to restore the original arc.
+- WaveWheels now supplies its 256 × 256 icon when Windows apps request the running window's large icon.
+
 ## 1.4.0-beta.2
 
 - Kept the overlay on its own display during opening and closing, including when monitors share an edge.

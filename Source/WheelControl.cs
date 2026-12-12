@@ -223,9 +223,9 @@ public sealed class WheelControl : FrameworkElement
     private bool showOutputMuteIndicators=true;
     public bool ShowOutputMuteIndicators {get=>showOutputMuteIndicators;set {if(showOutputMuteIndicators==value)return;showOutputMuteIndicators=value;InvalidateVisual();}}
     public bool ShowShiftMarkers {get=>showShiftMarkers;set {if(showShiftMarkers==value)return;showShiftMarkers=value;InvalidateVisual();}}
-    internal static Point PrecisionMarkerPoint(int percent)
+    internal static Point PrecisionMarkerPoint(int percent, bool legacy = false)
     {
-        var angle=(90+percent*2.7)*Math.PI/180;return new Point(60+Math.Cos(angle)*49,60+Math.Sin(angle)*49);
+        var angle=MaximumVolumeEffect.AngleAt(percent / 100d, legacy)*Math.PI/180;return new Point(60+Math.Cos(angle)*49,60+Math.Sin(angle)*49);
     }
     private readonly DispatcherTimer precisionTimer=new(){Interval=TimeSpan.FromMilliseconds(40)};
     internal bool PrecisionMode {get;private set;}
@@ -479,7 +479,7 @@ public sealed class WheelControl : FrameworkElement
         DrawMaximumSparks(dc,accent);
         // Visual elasticity never changes DisplayLevel, channel volume, caps, or spark origins.
         var stretch=BoundaryBarStretch;
-        var arc = Arc(new Point(60, 60), MaximumVolumeEffect.RingRadius+stretch*.18, MaximumVolumeEffect.ArcSweepDegrees * MaximumVolumeEffect.RenderedArcLevel(DisplayLevel)+stretch);
+        var arc = Arc(new Point(60, 60), MaximumVolumeEffect.RingRadius+stretch*.18, MaximumVolumeEffect.ArcStartDegrees(Effects.LegacyWheelStyle), MaximumVolumeEffect.ArcSweepDegrees(Effects.LegacyWheelStyle) * MaximumVolumeEffect.RenderedArcLevel(DisplayLevel, Effects.LegacyWheelStyle)+stretch);
         var glow=ArcGlowAmount;
         if (w.Available)
         {
@@ -491,7 +491,7 @@ public sealed class WheelControl : FrameworkElement
         if(ShowShiftMarkers&&PrecisionMode&&w.Available)
             foreach(var percent in ShiftVolumeSnap.MarkerLevels(ShiftStepPercent))
             {
-                var point=PrecisionMarkerPoint(percent);
+                var point=PrecisionMarkerPoint(percent, Effects.LegacyWheelStyle);
                 dc.DrawEllipse(surface,null,point,3.8,3.8);
                 dc.DrawEllipse(WithOpacity(accent,percent*.01<=w.Level+1e-7?1:.5),null,point,2.2,2.2);
             }
@@ -544,10 +544,10 @@ public sealed class WheelControl : FrameworkElement
         if(Wheel?.Available==true&&sparks>0)
             for(var i=0;i<Effects.SparkCount;i++)
             {
-                var spark=MaximumVolumeEffect.Spark(i,MaximumEffectProgress,MaximumEffectStarts,1,Effects.SparkCount,Effects.SparkSpeedPercent/100d);
+                var spark=MaximumVolumeEffect.Spark(i,MaximumEffectProgress,MaximumEffectStarts,1,Effects.SparkCount,Effects.SparkSpeedPercent/100d, Effects.LegacyWheelStyle);
                 var opacity=sparks*spark.Opacity;if(opacity<=0||spark.BirthTime>MaximumEmissionCutoff)continue;
-                if(double.IsNaN(sparkArcLevels[i]))sparkArcLevels[i]=Math.Min(Wheel.Level,MaximumVolumeEffect.RenderedArcLevel(DisplayLevel));
-                spark=MaximumVolumeEffect.Spark(i,MaximumEffectProgress,MaximumEffectStarts,sparkArcLevels[i],Effects.SparkCount,Effects.SparkSpeedPercent/100d);
+                if(double.IsNaN(sparkArcLevels[i]))sparkArcLevels[i]=Math.Min(Wheel.Level,MaximumVolumeEffect.RenderedArcLevel(DisplayLevel, Effects.LegacyWheelStyle));
+                spark=MaximumVolumeEffect.Spark(i,MaximumEffectProgress,MaximumEffectStarts,sparkArcLevels[i],Effects.SparkCount,Effects.SparkSpeedPercent/100d, Effects.LegacyWheelStyle);
                 var head=new Point(spark.X,spark.Y);var tail=new Point(spark.TailX,spark.TailY);
                 for(var width=6;width>=2;width-=2)
                     dc.DrawLine(new Pen(WithOpacity(accent,Math.Min(1,opacity*.16*Effects.BloomPercent/100d*Math.Exp(-width*width/14d))),width){StartLineCap=PenLineCap.Round,EndLineCap=PenLineCap.Round},tail,head);
@@ -560,12 +560,13 @@ public sealed class WheelControl : FrameworkElement
         var text = new FormattedText(value, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal), size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip) { MaxTextWidth = max, MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis };
         dc.DrawText(text, new Point(centered ? point.X - text.Width/2 : point.X, centered ? point.Y - text.Height/2 : point.Y));
     }
-    private static Geometry Arc(Point center, double radius, double degrees)
+    private static Geometry Arc(Point center, double radius, double startDegrees, double degrees)
     {
         if (degrees <= .001) return Geometry.Empty;
-        var end = (MaximumVolumeEffect.ArcStartDegrees + degrees) * Math.PI / 180;
+        var start = startDegrees * Math.PI / 180;
+        var end = (startDegrees + degrees) * Math.PI / 180;
         var geometry = new StreamGeometry();
-        using (var c = geometry.Open()) { c.BeginFigure(new Point(center.X,center.Y+radius),false,false); c.ArcTo(new Point(center.X+Math.Cos(end)*radius,center.Y+Math.Sin(end)*radius),new Size(radius,radius),0,degrees>180,SweepDirection.Clockwise,true,false); }
+        using (var c = geometry.Open()) { c.BeginFigure(new Point(center.X+Math.Cos(start)*radius,center.Y+Math.Sin(start)*radius),false,false); c.ArcTo(new Point(center.X+Math.Cos(end)*radius,center.Y+Math.Sin(end)*radius),new Size(radius,radius),0,degrees>180,SweepDirection.Clockwise,true,false); }
         geometry.Freeze(); return geometry;
     }
     protected override AutomationPeer OnCreateAutomationPeer() => new WheelPeer(this);

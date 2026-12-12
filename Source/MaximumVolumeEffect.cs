@@ -19,14 +19,16 @@ internal readonly record struct SparkStreak(double X,double Y,double TailX,doubl
 internal static class MaximumVolumeEffect
 {
     public const int DurationMilliseconds=1800,SparkCount=180;
-    public const double ArcStartDegrees=90,ArcSweepDegrees=270,EndStopDegrees=ArcStartDegrees+ArcSweepDegrees;
+    public static double ArcStartDegrees(bool legacy) => legacy ? 90 : 117;
+    public static double ArcSweepDegrees(bool legacy) => legacy ? 270 : 306;
+    public static double AngleAt(double level, bool legacy) => ArcStartDegrees(legacy) + ArcSweepDegrees(legacy) * level;
     private const double EmissionEnd=.9;
     public const double RingRadius=43;
-    public static double RenderedArcLevel(double level)
+    public static double RenderedArcLevel(double level, bool legacy = false)
     {
         level=Math.Clamp(level,0,1);
         // Snap the subpixel tail to the physical end stop; drawing and the burst share this cue.
-        return (1-level)*RingRadius*ArcSweepDegrees*Math.PI/180<=.35?1:level;
+        return (1-level)*RingRadius*ArcSweepDegrees(legacy)*Math.PI/180<=.35?1:level;
     }
     public static double Glow(double progress)
     {
@@ -43,7 +45,7 @@ internal static class MaximumVolumeEffect
         var value=Math.Sin(index*127.1+burstSeed*311.7+salt*74.7)*43758.5453;
         return value-Math.Floor(value);
     }
-    internal static double SpawnDegrees(int index,int burstSeed=0)=>ArcStartDegrees+ArcSweepDegrees*Random(index,burstSeed,1);
+    internal static double SpawnDegrees(int index,int burstSeed=0,bool legacy=false)=>AngleAt(Random(index,burstSeed,1),legacy);
     internal static double TravelTime(double age,double lifetime)
     {
         age=Math.Clamp(age,0,lifetime);var half=lifetime*.5;
@@ -51,7 +53,7 @@ internal static class MaximumVolumeEffect
         var rate=3/half;
         return half+(1-Math.Exp(-rate*(age-half)))/rate;
     }
-    public static SparkStreak Spark(int index,double progress,int burstSeed=0,double arcLevel=1,int count=SparkCount,double speedScale=1)
+    public static SparkStreak Spark(int index,double progress,int burstSeed=0,double arcLevel=1,int count=SparkCount,double speedScale=1,bool legacy=false)
     {
         var birth=count<=1?0:Math.Clamp((index+.22*Math.Sin(index*13))*EmissionEnd/(count-1),0,EmissionEnd);
         if(count>1&&index==count-1)birth=EmissionEnd;
@@ -61,7 +63,7 @@ internal static class MaximumVolumeEffect
         var age=progress-birth;
         var alive=progress>=0&&progress<1&&age>=0&&age<lifetime;
         age=Math.Clamp(age,0,lifetime);
-        var radial=(ArcStartDegrees+(SpawnDegrees(index,burstSeed)-ArcStartDegrees)*Math.Clamp(arcLevel,0,1))*Math.PI/180;
+        var radial=AngleAt(Random(index,burstSeed,1)*Math.Clamp(arcLevel,0,1),legacy)*Math.PI/180;
         // Follow the clockwise tangent of the drawn arc at this particle's own spawn point.
         var direction=radial+Math.PI/2+(seed-.5)*.14;
         var originX=60+Math.Cos(radial)*RingRadius;var originY=60+Math.Sin(radial)*RingRadius;

@@ -10,6 +10,9 @@ using WaveWheels;
 
 internal static class ConfigurationLayoutTests
 {
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern IntPtr SendMessageW(IntPtr hwnd, uint message, IntPtr kind, IntPtr dpi);
+
     internal static void Run(MainViewModel vm,SettingsWindow window,FrameworkElement root,string directory)
     {
         if(((Image)window.FindName("HeaderAppIcon")).Source==null||window.Icon==null)throw new Exception("Header and window must use the packaged application icon.");
@@ -17,6 +20,11 @@ internal static class ConfigurationLayoutTests
         var iconFrames = new IconBitmapDecoder(iconStream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames;
         if (!iconFrames.Any(f => f.PixelWidth == 256 && f.PixelHeight == 256))
             throw new Exception("The packaged icon must include a 256×256 frame for docks and large shortcuts.");
+        var handle = new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle();
+        var largeIcon = SendMessageW(handle, 0x007F, (IntPtr)1, (IntPtr)96);
+        var iconSize = largeIcon == IntPtr.Zero ? 0 :
+            System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(largeIcon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions()).PixelWidth;
+        if (iconSize != 256) throw new Exception($"Dock icon queries should receive the 256-pixel icon, got {iconSize}.");
         var oldSize=vm.WheelSizePercent;var oldName=vm.SelectedWheel!.Name;var oldAnimations=vm.AnimateWheels;
         vm.SelectedWheel.Name="A LONG AUDIO CHANNEL LABEL 12345";
         ((Button)window.FindName("WheelsNav")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

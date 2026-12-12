@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Documents;
 using System.Windows.Threading;
 using System.Windows.Controls.Primitives;
@@ -74,7 +75,39 @@ public partial class SettingsWindow : Window
         PreviewInputSettings();model.InputSettingsChanged+=PreviewInputSettings;
         RefreshNavigation();
         Closing += (_,e) => { if (!App.Exiting) { e.Cancel = true; model.Save(); Hide(); WheelAppearanceSection.IsExpanded = false; } };
-        SourceInitialized += (_,_) => { try { var preference=2;Native.DwmSetWindowAttribute(new WindowInteropHelper(this).Handle,33,ref preference,4); } catch { } };
+        SourceInitialized += (_, _) =>
+        {
+            var handle = new WindowInteropHelper(this).Handle;
+            try { var preference = 2; Native.DwmSetWindowAttribute(handle, 33, ref preference, 4); } catch { }
+            using var iconStream = Application.GetResourceStream(
+                new Uri("pack://application:,,,/WaveWheels;component/Assets/WaveWheels.ico"))!.Stream;
+            var frames = new IconBitmapDecoder(iconStream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames;
+            var largest = frames.OrderByDescending(frame => frame.PixelWidth).First();
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(largest);
+            using var encoded = new MemoryStream();
+            png.Save(encoded);
+            var bytes = encoded.ToArray();
+            var dockIcon = Native.CreateIconFromResourceEx(bytes, (uint)bytes.Length, true, 0x00030000, largest.PixelWidth, largest.PixelHeight, 0);
+            if (dockIcon == IntPtr.Zero) return;
+            Native.SendMessage(handle, 0x0080, (IntPtr)1, dockIcon);
+            var source = HwndSource.FromHwnd(handle);
+            // Docks can query the running window rather than extracting the executable's icon.
+            HwndSourceHook queryIcon = (IntPtr hwnd, int message, IntPtr kind, IntPtr dpi, ref bool handled) =>
+            {
+                const int GetIcon = 0x007F;
+                const int LargeIcon = 1;
+                if (message != GetIcon || kind.ToInt64() != LargeIcon) return IntPtr.Zero;
+                handled = true;
+                return dockIcon;
+            };
+            source?.AddHook(queryIcon);
+            Closed += (_, _) =>
+            {
+                Native.DestroyIcon(dockIcon);
+                GC.KeepAlive(queryIcon);
+            };
+        };
         Activated += (_,_) => { model.RefreshMonitors();model.Changed(nameof(model.StartupEnabled)); model.Changed(nameof(model.StartupDescription)); };
     }
     internal void CommitClickOutput(bool right)

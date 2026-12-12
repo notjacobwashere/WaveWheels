@@ -414,11 +414,12 @@
                 </Grid.ColumnDefinitions>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                   <StackPanel>
-                <Expander Header="Wheel size" IsExpanded="True" Margin="0,0,0,12">
+                <Expander Header="Wheel style and size" IsExpanded="True" Margin="0,0,0,12">
                   <StackPanel Margin="16,4,16,16">
                     <Grid>
                       <TextBlock Text="{Binding WheelSizeLabel}" HorizontalAlignment="Left" Foreground="#A3E6D9" FontSize="18" TextWrapping="Wrap" />
                     </Grid>
+                    <CheckBox x:Name="LegacyWheelStyleToggle" Style="{StaticResource Switch}" Content="Legacy wheel style" IsChecked="{Binding Effects.LegacyWheelStyle}" Margin="0,12,0,0" />
                     <Slider x:Name="WheelSizeSlider" Minimum="50" Maximum="180" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding WheelSizePercent}" Margin="0,22,0,10" AutomationProperties.Name="Overlay wheel size" />
                     <Grid>
                       <TextBlock Text="50%" Foreground="#8596A6" FontSize="10" TextWrapping="Wrap" />

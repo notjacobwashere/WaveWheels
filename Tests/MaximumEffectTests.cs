@@ -28,7 +28,7 @@ internal static class MaximumEffectTests
                 foreach(var burst in new[]{0,1,7})
                 {
                     var angles=Enumerable.Range(0,MaximumVolumeEffect.SparkCount).Select(i=>MaximumVolumeEffect.SpawnDegrees(i,burst)).ToArray();
-                    Assert(angles.Distinct().Count()==MaximumVolumeEffect.SparkCount&&angles.Min()<140&&angles.Max()>310&&angles.All(a=>a>=90&&a<=360),"Randomized origins must cover the drawn 270-degree bar.");
+                    Assert(angles.Distinct().Count()==MaximumVolumeEffect.SparkCount&&angles.Min()<140&&angles.Max()>400&&angles.All(a=>a>=117&&a<=423),"Randomized origins must cover the new bar.");
                     foreach(var i in Enumerable.Range(0,MaximumVolumeEffect.SparkCount))
                     {
                         var angle=angles[i]*Math.PI/180;var radial=new Vector(Math.Cos(angle),Math.Sin(angle));var tangent=new Vector(-radial.Y,radial.X);var origin=new Point(60+radial.X*43,60+radial.Y*43);
@@ -41,6 +41,8 @@ internal static class MaximumEffectTests
                         Assert(launch.BirthTime+launch.Lifetime<=1.000001&&launch.Lifetime*MaximumVolumeEffect.DurationMilliseconds>=160,"Fast particles must still finish within the effect clock.");
                     }
                 }
+                Assert(MaximumVolumeEffect.AngleAt(0, true) == 90 && MaximumVolumeEffect.AngleAt(1, true) == 360,
+                    "Legacy style must preserve the original arc endpoints.");
                 Assert(MaximumVolumeEffect.SpawnDegrees(0,0)!=MaximumVolumeEffect.SpawnDegrees(0,1),"Repeated bursts must vary their spawn pattern.");
                 foreach(var life in new[]{.09,.1,.13})
                 {
@@ -192,7 +194,7 @@ internal static class MaximumEffectTests
                 control.ShowShiftMarkers=true;control.SetPrecisionMode(true);control.InvalidateVisual();control.UpdateLayout();
                 var dotsFrame=new RenderTargetBitmap(300,120,96,96,PixelFormats.Pbgra32);dotsFrame.Render(control);var dotPixels=new byte[plainPixels.Length];dotsFrame.CopyPixels(dotPixels,300*4,0);
                 Assert(!dotPixels.SequenceEqual(plainPixels),"Enabling Shift dots must render the snap positions.");
-                var dotPositions=ShiftVolumeSnap.MarkerLevels(control.ShiftStepPercent).Select(WheelControl.PrecisionMarkerPoint).ToArray();
+                var dotPositions=ShiftVolumeSnap.MarkerLevels(control.ShiftStepPercent).Select(p => WheelControl.PrecisionMarkerPoint(p)).ToArray();
                 for(var pixel=0;pixel<300*120;pixel++)if(Enumerable.Range(0,4).Any(c=>dotPixels[pixel*4+c]!=plainPixels[pixel*4+c]))
                     Assert(dotPositions.Any(p=>(p-new Point(pixel%300+.5,pixel/300+.5)).Length<5.5),"Enabled markers must draw dots only, with no numeric labels.");
                 control.SetPrecisionMode(false);control.InvalidateVisual();control.UpdateLayout();var releasedFrame=new RenderTargetBitmap(300,120,96,96,PixelFormats.Pbgra32);releasedFrame.Render(control);var releasedPixels=new byte[plainPixels.Length];releasedFrame.CopyPixels(releasedPixels,300*4,0);Assert(releasedPixels.SequenceEqual(plainPixels),"Enabled dots must disappear when Shift mode ends.");
