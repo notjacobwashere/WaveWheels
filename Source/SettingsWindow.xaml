@@ -94,8 +94,7 @@
           <Grid ClipToBounds="True">
             <Grid x:Name="WheelsPage">
               <Grid.RowDefinitions>
-                <RowDefinition Height="78" />
-                <RowDefinition Height="32" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
               </Grid.RowDefinitions>
               <Grid>
@@ -105,7 +104,6 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel>
                   <TextBlock Text="Wheels" FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap" />
-                  <TextBlock Text="Configure wheel appearance, order, and audio controls." Foreground="#98AABC" FontSize="12" Margin="0,7,0,20" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                   <Button x:Name="UndoWheelDeletionButton" Content="↶  Undo deletion" Click="UndoWheelDeletion" IsEnabled="{Binding CanUndoWheelDeletion}" Padding="12,9" Margin="0,0,16,0" FontSize="12" ToolTip="Restore the most recently deleted wheel in this profile">
@@ -120,7 +118,6 @@
                       </Style>
                     </Button.Style>
                   </Button>
-                  <TextBlock Text="Count" FontSize="9" Foreground="#8596A6" VerticalAlignment="Center" Margin="0,0,10,0" TextWrapping="Wrap" />
                   <Border x:Name="CountBox" IsEnabled="{Binding Connected}" Background="#151E29" BorderBrush="#293A49" BorderThickness="1" CornerRadius="8" Padding="3" AutomationProperties.Name="Number of wheels">
                     <StackPanel Orientation="Horizontal">
                       <Button x:Name="DecreaseWheelCountButton" Content="−" Click="DecreaseWheelCount" Width="32" Height="32" Padding="0" Margin="0" FontSize="18" AutomationProperties.Name="Fewer wheels">
@@ -150,19 +147,26 @@
                   </Border>
                 </StackPanel>
               </Grid>
-              <Grid Grid.Row="1" Margin="0,0,0,16">
-                <TextBlock Text="Your wheels" Foreground="#98AABC" FontSize="12" VerticalAlignment="Center" />
-              </Grid>
-              <Grid Grid.Row="2">
+              <Grid Grid.Row="1" Margin="0,20,0,0">
                 <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="28" />
-                  <ColumnDefinition Width="1.12*" />
+                  <ColumnDefinition Width="0.82*" />
+                  <ColumnDefinition Width="22" />
+                  <ColumnDefinition Width="1.35*" />
                 </Grid.ColumnDefinitions>
+                <Border Background="#111B25" BorderBrush="#263845" BorderThickness="1" CornerRadius="14" Padding="14">
                 <DockPanel>
+                  <TextBlock DockPanel.Dock="Top" Text="Wheel layout" FontSize="15" FontWeight="SemiBold" Margin="2,2,0,12" />
                   <StackPanel DockPanel.Dock="Bottom" Margin="0,15,0,0">
                     <Button Content="＋  Add a wheel" IsEnabled="{Binding Connected}" Click="Add" Background="#1C2D39" Foreground="#BBCAD4" BorderBrush="#293A49" Margin="0" />
-                    <TextBlock Text="{Binding WheelArrangementHint}" TextWrapping="Wrap" Foreground="#8095A5" FontSize="10" Margin="0,11,0,0" />
+                    <TextBlock Text="{Binding WheelArrangementHint}" TextWrapping="Wrap" Foreground="#8095A5" FontSize="10" Margin="0,11,0,0">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding Connected}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
                   </StackPanel>
                   <AdornerDecorator>
                     <ListBox x:Name="WheelList" ItemsSource="{Binding DisplayWheels}" SelectedItem="{Binding EditorWheel}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False" VirtualizingPanel.IsVirtualizing="False" AllowDrop="True" PreviewMouseLeftButtonDown="DragStart" PreviewMouseMove="DragMove" PreviewKeyDown="ReorderKey" DragOver="DragOverWheel" DragLeave="DragLeaveWheel" Drop="DropWheel" AutomationProperties.Name="Wheel arrangement">
@@ -175,7 +179,7 @@
                         <Style TargetType="ListBoxItem">
                           <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                           <Setter Property="Foreground" Value="#E9F0F5" />
-                          <Setter Property="Margin" Value="0,0,0,10" />
+                          <Setter Property="Margin" Value="0,0,0,7" />
                           <Setter Property="Padding" Value="0" />
                           <Setter Property="Template">
                             <Setter.Value>
@@ -203,25 +207,22 @@
                       </ListBox.ItemContainerStyle>
                       <ListBox.ItemTemplate>
                         <DataTemplate>
-                          <Grid MinHeight="76">
+                          <Grid MinHeight="56">
                             <Grid.ColumnDefinitions>
                               <ColumnDefinition Width="36" />
-                              <ColumnDefinition Width="66" />
+                              <ColumnDefinition Width="20" />
                               <ColumnDefinition Width="*" />
                               <ColumnDefinition Width="30" />
                             </Grid.ColumnDefinitions>
                             <Border Background="Transparent" Tag="DragHandle" IsEnabled="{Binding DataContext.Connected,RelativeSource={RelativeSource AncestorType=ListBox}}" Cursor="SizeNS" ToolTip="Drag to reorder" AutomationProperties.Name="Drag wheel">
                               <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="{Binding OrderLabel}" Foreground="#8596A6" FontSize="9" HorizontalAlignment="Center" Margin="0,0,0,8" TextWrapping="Wrap" />
-                                <TextBlock Text="⠿" Foreground="#98AABC" FontSize="22" HorizontalAlignment="Center" TextWrapping="Wrap" />
+                                <TextBlock Text="⠿" Foreground="#98AABC" FontSize="19" HorizontalAlignment="Center" TextWrapping="Wrap" />
                               </StackPanel>
                             </Border>
-                            <Viewbox Grid.Column="1" Width="60" Height="60" IsHitTestVisible="False">
-                              <local:WheelControl Compact="True" UseMuteButton="{Binding DataContext.UseMuteButton,RelativeSource={RelativeSource AncestorType=ListBox}}" Wheel="{Binding}" />
-                            </Viewbox>
+                            <Ellipse Grid.Column="1" Width="12" Height="12" Fill="{Binding Accent}" VerticalAlignment="Center" />
                             <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="8,0,6,0">
-                              <TextBlock Text="{Binding Name}" Foreground="#E9F0F5" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" />
-                              <TextBlock Text="{Binding Detail}" Foreground="#98AABC" FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,5,0,0" TextWrapping="Wrap" />
+                              <TextBlock Text="{Binding Name}" Foreground="#E9F0F5" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Text="{Binding Detail}" Foreground="#98AABC" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="3" IsEnabled="{Binding DataContext.Connected,RelativeSource={RelativeSource AncestorType=ListBox}}" VerticalAlignment="Center">
                               <Button Content="↑" Tag="{Binding}" Click="RowUp" Padding="0,3" Margin="0,0,0,3" Background="Transparent" Foreground="#98AABC" AutomationProperties.Name="Move this wheel up" />
@@ -233,11 +234,17 @@
                     </ListBox>
                   </AdornerDecorator>
                 </DockPanel>
+                </Border>
                 <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                   <StackPanel>
                     <Border x:Name="WheelPreviewFrame" CornerRadius="14" BorderBrush="#293A49" BorderThickness="1" Background="#111B25" Padding="16" Margin="0,0,0,12">
                       <StackPanel>
-                        <TextBlock Text="Preview" Foreground="#98AABC" FontSize="10" TextWrapping="Wrap" />
+                        <DockPanel Margin="0,0,0,4">
+                          <TextBlock DockPanel.Dock="Right" Text="Live preview" Foreground="#98AABC" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                          <TextBlock Text="Selected wheel" FontSize="16" FontWeight="SemiBold"/>
+                        </DockPanel>
+                        <TextBlock Text="Wheel name" Foreground="#98AABC" FontSize="12" Margin="0,8,0,5" />
+                        <TextBox Text="{Binding EditorWheel.Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="32" AutomationProperties.Name="Wheel name" />
                         <Grid x:Name="WheelPreviewStage" ClipToBounds="True" Height="{Binding PreviewHeight}" Margin="0,8,0,0">
                           <Viewbox x:Name="WheelPreviewViewport" MaxWidth="{Binding PreviewWidth}" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Canvas Width="{Binding PreviewCanvasWidth}" Height="216">
@@ -247,10 +254,8 @@
                         </Grid>
                       </StackPanel>
                     </Border>
-                    <Expander x:Name="WheelAppearanceSection" Header="Appearance" IsExpanded="False" Margin="0,0,0,12">
+                    <Expander x:Name="WheelAppearanceSection" Header="Wheel color" IsExpanded="False" Margin="0,0,0,12">
                       <StackPanel Margin="16,4,16,16">
-                        <TextBlock Text="Name" Style="{StaticResource FieldLabel}" TextWrapping="Wrap" />
-                        <TextBox Text="{Binding EditorWheel.Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="32" AutomationProperties.Name="Wheel name" />
                         <TextBlock Text="Color" Style="{StaticResource FieldLabel}" TextWrapping="Wrap" />
                         <Grid>
                           <Grid.ColumnDefinitions>
@@ -267,10 +272,9 @@
                           </UniformGrid>
                           <DockPanel Grid.Column="1">
                             <Button DockPanel.Dock="Right" Content=" " ToolTip="Choose color" AutomationProperties.Name="Choose custom hex color" Tag="Wheel" Click="PickColor" Width="34" Padding="0" Margin="6,0,0,0" Background="{Binding EditorWheel.Color}" BorderBrush="#587A89" BorderThickness="1" />
-                            <TextBox x:Name="ColorBox" Text="{Binding EditorWheel.Color,Mode=OneWay}" MaxLength="7" FontSize="11" Padding="8,10" AutomationProperties.Name="Custom hex color" />
+                            <TextBox x:Name="ColorBox" Tag="Wheel" TextChanged="LiveColorChanged" LostKeyboardFocus="RestoreValidColorText" Text="{Binding EditorWheel.Color,Mode=OneWay}" MaxLength="7" FontSize="11" Padding="8,10" AutomationProperties.Name="Custom hex color" />
                           </DockPanel>
                         </Grid>
-                        <Button Content="Apply color" Click="ApplyHex" HorizontalAlignment="Left" Margin="0,12,0,0" />
                       </StackPanel>
                     </Expander>
                     <Expander Header="Audio controls" IsExpanded="False" Margin="0,0,0,12">
@@ -518,23 +522,19 @@
                         <TextBlock Text="Wheel surface" Style="{StaticResource FieldLabel}" TextWrapping="Wrap" />
                         <DockPanel>
                           <Button DockPanel.Dock="Right" Content=" " ToolTip="Choose color" AutomationProperties.Name="Choose wheel surface color" Tag="NormalColor" Click="PickColor" Width="34" Padding="0" Margin="6,0,0,0" Background="{Binding Effects.NormalColor}" BorderBrush="#587A89" BorderThickness="1" />
-                          <TextBox Text="{Binding Effects.NormalColor,Mode=OneWay}" MaxLength="7" AutomationProperties.Name="Wheel surface color" x:Name="NormalColorBox" />
+                          <TextBox Text="{Binding Effects.NormalColor,Mode=OneWay}" MaxLength="7" AutomationProperties.Name="Wheel surface color" x:Name="NormalColorBox" Tag="NormalColor" TextChanged="LiveColorChanged" LostKeyboardFocus="RestoreValidColorText" />
                         </DockPanel>
-                        <Button Content="Apply color" Tag="NormalColor" Click="ApplyEffectColor" HorizontalAlignment="Left" Margin="0,8,0,0" />
                         <TextBlock Text="Muted wheel and label" Style="{StaticResource FieldLabel}" TextWrapping="Wrap" />
                         <DockPanel>
                           <Button DockPanel.Dock="Right" Content=" " ToolTip="Choose color" AutomationProperties.Name="Choose muted wheel and label color" Tag="MutedColor" Click="PickColor" Width="34" Padding="0" Margin="6,0,0,0" Background="{Binding Effects.MutedColor}" BorderBrush="#587A89" BorderThickness="1" />
-                          <TextBox Text="{Binding Effects.MutedColor,Mode=OneWay}" MaxLength="7" AutomationProperties.Name="Muted wheel and label color" x:Name="MutedColorBox" />
+                          <TextBox Text="{Binding Effects.MutedColor,Mode=OneWay}" MaxLength="7" AutomationProperties.Name="Muted wheel and label color" x:Name="MutedColorBox" Tag="MutedColor" TextChanged="LiveColorChanged" LostKeyboardFocus="RestoreValidColorText" />
                         </DockPanel>
-                        <Button Content="Apply color" Tag="MutedColor" Click="ApplyEffectColor" HorizontalAlignment="Left" Margin="0,8,0,0" />
                         <TextBlock Text="Muted speaker button" Style="{StaticResource FieldLabel}" TextWrapping="Wrap" />
                         <DockPanel>
                           <Button DockPanel.Dock="Right" Content=" " ToolTip="Choose color" AutomationProperties.Name="Choose muted speaker button color" Tag="MutedButtonColor" Click="PickColor" Width="34" Padding="0" Margin="6,0,0,0" Background="{Binding Effects.MutedButtonColor}" BorderBrush="#587A89" BorderThickness="1" />
-                          <TextBox Text="{Binding Effects.MutedButtonColor,Mode=OneWay}" MaxLength="7" AutomationProperties.Name="Muted speaker button color" x:Name="MutedButtonColorBox" />
+                          <TextBox Text="{Binding Effects.MutedButtonColor,Mode=OneWay}" MaxLength="7" AutomationProperties.Name="Muted speaker button color" x:Name="MutedButtonColorBox" Tag="MutedButtonColor" TextChanged="LiveColorChanged" LostKeyboardFocus="RestoreValidColorText" />
                         </DockPanel>
-                        <Button Content="Apply color" Tag="MutedButtonColor" Click="ApplyEffectColor" HorizontalAlignment="Left" Margin="0,8,0,0" />
                         <TextBlock Text="{Binding EffectColorStatus}" Foreground="#98AABC" TextWrapping="Wrap" Margin="0,12,0,12" />
-                        <TextBlock Text="Color changes take effect only after Apply color." Foreground="#98AABC" TextWrapping="Wrap" />
                       </StackPanel></Border>
                     </ScrollViewer>
                   </TabItem>
@@ -562,8 +562,7 @@
                 <TextBlock Text="Save wheel layouts and switch them automatically for your apps." Foreground="#98AABC" TextWrapping="Wrap" Margin="0,7,0,22" />
                 <Border Background="#151E29" BorderBrush="#293A49" BorderThickness="1" CornerRadius="12" Padding="22" Margin="0,0,0,16">
                   <StackPanel>
-                    <TextBlock Text="Your layouts" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,6" />
-                    <TextBlock Text="Choose a layout to edit. Audio levels stay unchanged when switching." Foreground="#98AABC" TextWrapping="Wrap" Margin="0,0,0,18" />
+                    <TextBlock Text="Your layouts" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,16" />
                     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                       <StackPanel Margin="0,0,16,0"><TextBlock Text="Active profile" Margin="0,0,0,8" Foreground="#98AABC"/><ComboBox x:Name="ProfilePicker" ItemsSource="{Binding Profiles}" SelectedItem="{Binding ActiveProfile,Mode=TwoWay}" DisplayMemberPath="Name" AutomationProperties.Name="Active profile" /></StackPanel>
                       <StackPanel Grid.Column="1"><TextBlock Text="Profile name" Margin="0,0,0,8" Foreground="#98AABC"/><TextBox Text="{Binding ActiveProfile.Name,UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="Profile name" /></StackPanel>
@@ -764,7 +763,6 @@
                     </WrapPanel>
                   </StackPanel>
                 </Expander>
-                <TextBlock Text="Updates restart the app. Your settings and layouts are preserved." Foreground="#8596A6" FontSize="12" Margin="0,10,0,8" TextWrapping="Wrap" />
                 <Button Content="Restore defaults" Click="RestoreDefaults" Tag="Updates" HorizontalAlignment="Left" Background="Transparent" Foreground="#98AABC" Margin="0,10,0,0" />
               </StackPanel>
             </ScrollViewer>
@@ -800,7 +798,6 @@
                       <Button x:Name="StartWaveLinkButton" Content="Find and start Wave Link" Click="FindAndStartWaveLink" />
                       <Button Content="Locate Wave Link…" Click="LocateWaveLink" />
                     </WrapPanel>
-                    <TextBlock Text="Finds desktop and Store installations. Select WaveLink.exe manually if needed." Foreground="#98AABC" TextWrapping="Wrap" Margin="0,8,0,18" />
                     <Button Content="Reconnect Wave Link" HorizontalAlignment="Left" Click="Reconnect" Background="#73DCC8" Foreground="#10231F" />
                   </StackPanel>
                 </Border>
@@ -811,7 +808,6 @@
                     <TextBlock Text="Leave blank for automatic discovery." Foreground="#8095A5" FontSize="12" Margin="0,10,0,20" TextWrapping="Wrap" />
                   </StackPanel>
                 </Expander>
-                <TextBlock Text="Windows Audio is used while disconnected. Your saved channel wheels return on connection. Volume and mute stay independent." Foreground="#8095A5" TextWrapping="Wrap" Margin="0,26,0,0" />
                 <Button Content="Restore defaults" Tag="Connection" Click="RestoreDefaults" HorizontalAlignment="Left" Margin="0,24,0,8" />
                 <TextBlock Text="Restores automatic port discovery and reconnects." Foreground="#8095A5" TextWrapping="Wrap" />
               </StackPanel>

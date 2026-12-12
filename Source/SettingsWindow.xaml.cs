@@ -361,34 +361,56 @@ public partial class SettingsWindow : Window
         var dialog=new OpenFileDialog{Title="Locate Wave Link to start it",Filter="Wave Link (WaveLink.exe)|WaveLink.exe|Applications (*.exe)|*.exe",CheckFileExists=true};
         if(dialog.ShowDialog(this)==true)model.StartWaveLink(new(dialog.FileName));
     }
-    private void SetColor(object sender,RoutedEventArgs e) {if(sender is Button {Tag:string color})ColorBox.Text=color;}
-    private void ApplyEffectColor(object sender,RoutedEventArgs e)
+    private void SetColor(object sender, RoutedEventArgs e)
     {
-        var target=(sender as FrameworkElement)?.Tag as string;
-        var field=target switch {"NormalColor"=>NormalColorBox,"MutedColor"=>MutedColorBox,_=>MutedButtonColorBox};
-        var text=field.Text.Trim();if(!text.StartsWith('#'))text="#"+text;
-        if(!EffectSettings.ValidColor(text)){model.Message="Use a six-digit hex color, such as #36BBD3.";return;}
-        switch(target){case "NormalColor":model.Effects.NormalColor=text.ToUpperInvariant();break;case "MutedColor":model.Effects.MutedColor=text.ToUpperInvariant();break;default:model.Effects.MutedButtonColor=text.ToUpperInvariant();break;}
-        field.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
+        if (sender is Button { Tag: string color } && model.EditorWheel is { } wheel)
+        {
+            wheel.Color = color;
+            ColorBox.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
+        }
     }
-    private void PickColor(object sender,RoutedEventArgs e)
+
+    private void LiveColorChanged(object sender, TextChangedEventArgs e)
     {
-        var target=(sender as FrameworkElement)?.Tag as string;var wheel=model.EditorWheel;
-        var initial=target switch {"NormalColor"=>model.Effects.NormalColor,"MutedColor"=>model.Effects.MutedColor,"MutedButtonColor"=>model.Effects.MutedButtonColor,_=>wheel?.Color??"#FFFFFF"};
-        var field=target switch {"NormalColor"=>NormalColorBox,"MutedColor"=>MutedColorBox,"MutedButtonColor"=>MutedButtonColorBox,_=>ColorBox};
-        if(EffectSettings.ValidColor(field.Text.Trim()))initial=field.Text.Trim();
-        var picker=new ColorPickerWindow(initial){Owner=this};
-        if(picker.ShowDialog()!=true)return;
-        switch(target) {case "NormalColor":model.Effects.NormalColor=picker.SelectedHex;break;case "MutedColor":model.Effects.MutedColor=picker.SelectedHex;break;case "MutedButtonColor":model.Effects.MutedButtonColor=picker.SelectedHex;break;default:if(wheel!=null)wheel.Color=picker.SelectedHex;break;}
+        if (model == null || sender is not TextBox { Tag: string target } field ||
+            field.DataContext != model) return;
+        var text = field.Text.Trim();
+        if (!text.StartsWith('#')) text = "#" + text;
+        if (EffectSettings.ValidColor(text)) SetLiveColor(target, text.ToUpperInvariant(), model.EditorWheel);
     }
-    private void ApplyHex(object sender,RoutedEventArgs e)
+
+    private void RestoreValidColorText(object sender, KeyboardFocusChangedEventArgs e)
     {
-        var text=ColorBox.Text.Trim();
-        if(!text.StartsWith('#'))text="#"+text;
-        if(Regex.IsMatch(text,"^#[0-9A-Fa-f]{6}$") && model.EditorWheel!=null) model.EditorWheel.Color=text.ToUpperInvariant();
-        else model.Message="Use a six-digit hex color, such as #36BBD3.";
-        ColorBox.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
+        if (sender is TextBox field) field.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
     }
+
+    private void SetLiveColor(string target, string color, Wheel? wheel)
+    {
+        switch (target)
+        {
+            case "NormalColor": model.Effects.NormalColor = color; break;
+            case "MutedColor": model.Effects.MutedColor = color; break;
+            case "MutedButtonColor": model.Effects.MutedButtonColor = color; break;
+            case "Wheel" when wheel != null: wheel.Color = color; break;
+        }
+    }
+
+    private void PickColor(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string target }) return;
+        var wheel = model.EditorWheel;
+        var initial = target switch
+        {
+            "NormalColor" => model.Effects.NormalColor,
+            "MutedColor" => model.Effects.MutedColor,
+            "MutedButtonColor" => model.Effects.MutedButtonColor,
+            _ => wheel?.Color ?? "#FFFFFF"
+        };
+        var picker = new ColorPickerWindow(initial) { Owner = this };
+        picker.ColorChanged += color => SetLiveColor(target, color, wheel);
+        picker.ShowDialog();
+    }
+
     private void ChannelSelected(object sender,SelectionChangedEventArgs e) { if(ChannelBox.IsDropDownOpen)ApplyChannel(); }
     private void ChannelClosed(object? sender,EventArgs e) => ApplyChannel();
     internal void ApplyChannel() { if(model.Connected&&ChannelBox.SelectedValue is string id && model.SelectedWheel!=null && id!=model.SelectedWheel.ChannelId)model.SelectedWheel.ChannelId=id; }

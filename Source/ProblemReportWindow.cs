@@ -39,13 +39,11 @@ internal sealed class ProblemReportWindow:Window
         var root=new DockPanel{Margin=new Thickness(24)};Content=root;
         var top=new StackPanel();DockPanel.SetDock(top,Dock.Top);root.Children.Add(top);
         top.Children.Add(new TextBlock{Text="Report a problem",FontSize=23,FontWeight=FontWeights.SemiBold});
-        top.Children.Add(new TextBlock{Text="Review and edit the report before opening a GitHub draft. App and connection details are included; logs and personal identifiers are excluded.",TextWrapping=TextWrapping.Wrap,Foreground=new SolidColorBrush(Color.FromRgb(152,170,188)),Margin=new Thickness(0,10,0,18)});
-        top.Children.Add(new TextBlock{Text="Title",Margin=new Thickness(0,0,0,7)});top.Children.Add(Summary);AutomationProperties.SetName(Summary,"Problem title");
+        top.Children.Add(new TextBlock{Text="Title",Margin=new Thickness(0,16,0,7)});top.Children.Add(Summary);AutomationProperties.SetName(Summary,"Problem title");
         top.Children.Add(new TextBlock{Text="Report",Margin=new Thickness(0,16,0,7)});
         var bottom=new StackPanel();DockPanel.SetDock(bottom,Dock.Bottom);root.Children.Add(bottom);
         bottom.Children.Add(status);
-        bottom.Children.Add(new TextBlock{Text="Nothing is submitted until you submit the issue on GitHub.",Foreground=new SolidColorBrush(Color.FromRgb(152,170,188)),FontSize=12,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,10)});
-        var buttons=new WrapPanel{HorizontalAlignment=HorizontalAlignment.Right};bottom.Children.Add(buttons);
+        var buttons=new WrapPanel{HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,12,0,0)};bottom.Children.Add(buttons);
         var cancel=new Button{Content="Cancel",IsCancel=true};cancel.Click+=(_,_)=>Close();buttons.Children.Add(cancel);
         var copy=new Button{Content="Copy report"};copy.Click+=(_,_)=> {try{Clipboard.SetText(Summary.Text.Trim()+"\n\n"+Report.Text);status.Text="Report copied.";}catch(Exception ex)when(ex is ExternalException or System.Threading.ThreadStateException){status.Text="Could not copy the report. Select and copy the text manually.";}};buttons.Children.Add(copy);
         var open=new Button{Content="Open GitHub draft",Background=new SolidColorBrush(Color.FromRgb(115,220,200)),Foreground=new SolidColorBrush(Color.FromRgb(16,35,31)),IsEnabled=false};

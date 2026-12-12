@@ -8,6 +8,12 @@ using WaveWheels;
 internal static class PlacementAndColorCommitTests
 {
     private static void Assert(bool value,string message){if(!value)throw new Exception(message);}
+    private static void Flush()
+    {
+        var frame = new System.Windows.Threading.DispatcherFrame();
+        System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() => frame.Continue = false));
+        System.Windows.Threading.Dispatcher.PushFrame(frame);
+    }
     internal static void Run(string directory)
     {
         var saved=new ConfigurationPlacement("saved-monitor",120,80,1100,760,96,true);
@@ -20,19 +26,23 @@ internal static class PlacementAndColorCommitTests
         var model=new MainViewModel(store,true);model.RememberConfigurationPlacement(saved);model.Save();
         var read=store.Load();Assert(read.ConfigurationPlacement==saved&&read.MonitorId=="saved-overlay-monitor"&&read.ScreenEdge=="Right"&&read.PositionPercent==31&&read.EdgeDistance==46&&read.WheelSpacing==12,"Saving configuration window placement must not reset wheel placement or monitor preferences.");
         model.Update(new MixerSnapshot(true,"Fixture","Wave Link 3",Array.Empty<Channel>(),Array.Empty<Mix>()));
-        var window=new SettingsWindow(model);var box=(TextBox)window.FindName("ColorBox");box.DataContext=model;
-        var appearance=(StackPanel)((FrameworkElement)((FrameworkElement)box.Parent).Parent).Parent;
-        var palette=(System.Windows.Controls.Primitives.UniformGrid)((Grid)((FrameworkElement)box.Parent).Parent).Children[0];
-        var before=model.EditorWheel!.Color;((Button)palette.Children[1]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Assert(model.EditorWheel.Color==before&&box.Text=="#DA5DAD","Preset selection must stage a color without changing the wheel.");
-        box.SetCurrentValue(TextBox.TextProperty,"#123456");box.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent));Assert(model.EditorWheel.Color==before,"Leaving the wheel hex field must not apply it.");
-        appearance.Children.OfType<Button>().Single(b=>b.Content?.ToString()=="Apply color").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Assert(model.EditorWheel.Color=="#123456","The Apply color button must commit the staged wheel color.");
-        foreach(var name in new[]{"NormalColor","MutedColor","MutedButtonColor"})
+        var window=new SettingsWindow(model);var box=(TextBox)window.FindName("ColorBox");box.DataContext=model; Flush();
+        var palette = (System.Windows.Controls.Primitives.UniformGrid)((Grid)((FrameworkElement)box.Parent).Parent).Children[0];
+        ((Button)palette.Children[1]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Flush();
+        Assert(model.EditorWheel!.Color == "#DA5DAD" && box.Text == "#DA5DAD", "Preset color must update the wheel and custom hex field.");
+        box.SetCurrentValue(TextBox.TextProperty, "#12");
+        Assert(model.EditorWheel.Color == "#DA5DAD", "Incomplete hex must preserve the current color.");
+        box.SetCurrentValue(TextBox.TextProperty, "#123456");
+        Assert(model.EditorWheel.Color == "#123456", "Valid wheel hex must apply immediately.");
+        foreach (var name in new[] { "NormalColor", "MutedColor", "MutedButtonColor" })
         {
-            var property=typeof(EffectSettings).GetProperty(name)!;var field=(TextBox)window.FindName(name+"Box");field.DataContext=model;
-            var old=(string)property.GetValue(model.Effects)!;field.SetCurrentValue(TextBox.TextProperty,"#654321");field.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent));Assert((string)property.GetValue(model.Effects)! ==old,"Effect hex fields must not update live or apply on focus loss.");
-            ((StackPanel)((FrameworkElement)field.Parent).Parent).Children.OfType<Button>().Single(b=>b.Tag?.ToString()==name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Assert((string)property.GetValue(model.Effects)! =="#654321","Each effect Apply color button must commit its own field.");
+            var property = typeof(EffectSettings).GetProperty(name)!;
+            var field = (TextBox)window.FindName(name + "Box");
+            field.DataContext = model;
+            field.SetCurrentValue(TextBox.TextProperty, "#654321");
+            Assert((string)property.GetValue(model.Effects)! == "#654321", "Valid effect colors must apply immediately.");
         }
         model.Dispose();
-        Console.WriteLine("PASS: saved configuration geometry/DPI/work-area recovery, independent wheel placement persistence, staged preset/hex colors, no focus-loss commit, and explicit Apply color actions.");
+        Console.WriteLine("PASS: saved configuration geometry/DPI/work-area recovery, independent wheel placement persistence, immediate preset and hex colors, with invalid input ignored.");
     }
 }

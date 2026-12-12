@@ -36,7 +36,7 @@ public sealed class MainViewModel : Observable
     public bool UseWindowsAudio {get=>Preferences.UseWindowsAudio;set {if(Preferences.UseWindowsAudio==value)return;Preferences.UseWindowsAudio=value;Changed();Update(snapshot);if(!Connected&&!isolated)RefreshWindowsAudio();SelectionChanged?.Invoke();LayoutChanged?.Invoke();ScheduleSave();}}
     public string ModeAccent=>Connected?"#8ED7BB":"#F4B16F";
     public string WindowsAudioStatus=>Connected?"Wave Link controls are active. Your Windows wheel is saved for automatic fallback.":WindowsWheel.Detail;
-    public string WheelArrangementHint=>Connected?"Drag the handle · Alt + ↑ / ↓ to move selection":UseWindowsAudio?"Windows Audio selected · switch modes in Settings → Connection":"One Windows volume wheel · connect Wave Link to add more";
+    public string WheelArrangementHint=>UseWindowsAudio?"Windows Audio selected · switch modes in Settings → Connection":"One Windows volume wheel · connect Wave Link to add more";
     internal void RefreshWindowsAudio() {if(!Connected)ApplyWindowsAudio(windowsAudio.Read());}
     private void ApplyWindowsAudio(WindowsAudioState state)
     {
@@ -516,7 +516,7 @@ public sealed class MainViewModel : Observable
         UpdateMixChoices(); SyncWheels();
         Changed(nameof(CanUndoWheelDeletion));Changed(nameof(Status)); Changed(nameof(Connected)); Changed(nameof(ConnectionLabel)); Changed(nameof(ChannelCount));
         Changed(nameof(DisplayWheels));Changed(nameof(DisplayWheelCount));Changed(nameof(EditorWheel));RefreshPreviewSize();Changed(nameof(AudioModeTitle));Changed(nameof(AudioModeDescription));Changed(nameof(ModeAccent));Changed(nameof(WindowsAudioStatus));Changed(nameof(WheelArrangementHint));
-        if(modeChanged) {if(!Connected&&!isolated)RefreshWindowsAudio();SelectionChanged?.Invoke();LayoutChanged?.Invoke();Message=Connected?"Wave Link reconnected. Your saved Wave Link wheels are active.":"Wave Link disconnected. Switched to your saved Windows audio wheel.";}
+        if(modeChanged) {if(!Connected&&!isolated)RefreshWindowsAudio();SelectionChanged?.Invoke();LayoutChanged?.Invoke();Message=Connected?"":"Wave Link disconnected. Switched to your saved Windows audio wheel.";}
         StateChanged?.Invoke();
     }
     private void SyncWheels()

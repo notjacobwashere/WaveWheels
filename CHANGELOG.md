@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0-beta.5
+
+- Redesigned the Wheels home screen with a compact, color-coded layout list and a larger selected-wheel editor.
+- Color presets, valid hex values, and picker changes now apply immediately. Presets also update the custom swatch and hex field.
+- Removed redundant helper messages from Wheels, Profiles, Updates, Connection, and Report a problem.
+
 ## 1.4.0-beta.4
 
 - Redesigned Appearance into Wheel, Motion, Effects, and Colors tabs with a persistent preview.

@@ -19,6 +19,7 @@ internal sealed class ColorPickerWindow : Window
     private readonly ColorPlane plane=new();
     private bool syncing;
     private double saturation,value,hueValue;
+    internal event Action<string>? ColorChanged;
     internal string SelectedHex {get;private set;}="#FFFFFF";
     internal ColorPickerWindow(string initial)
     {
@@ -28,13 +29,13 @@ internal sealed class ColorPickerWindow : Window
         var root=new DockPanel{Margin=new Thickness(24)};Content=root;
         var footer=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,16,0,0)};
         DockPanel.SetDock(footer,Dock.Bottom);root.Children.Add(footer);
-        var cancel=new Button{Content="Cancel",IsCancel=true};cancel.Click+=(_,_)=>Close();footer.Children.Add(cancel);
-        var apply=new Button{Content="Apply color",Background=new SolidColorBrush(Color.FromRgb(115,220,200)),Foreground=new SolidColorBrush(Color.FromRgb(16,35,31))};
-        apply.Click+=(_,_)=> {if(CommitHex(hex.Text))DialogResult=true;};footer.Children.Add(apply);
+        var done = new Button { Content = "Done", IsCancel = true };
+        done.Click += (_, _) => Close(); footer.Children.Add(done);
         var body=new StackPanel();root.Children.Add(body);
         body.Children.Add(new TextBlock{Text="Choose color",FontSize=22,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,20)});
         var top=new DockPanel();body.Children.Add(top);DockPanel.SetDock(swatch,Dock.Left);top.Children.Add(swatch);
         var values=new StackPanel();top.Children.Add(values);values.Children.Add(rgb);values.Children.Add(hex);
+        hex.TextChanged += (_, _) => { if (!syncing && EffectSettings.ValidColor(hex.Text)) CommitHex(hex.Text); };
         hex.LostKeyboardFocus+=(_,_)=>CommitHex(hex.Text);hex.KeyDown+=(_,e)=> {if(e.Key==Key.Enter){CommitHex(hex.Text);e.Handled=true;}};
         body.Children.Add(error);
         for(var i=0;i<3;i++)
@@ -96,6 +97,7 @@ internal sealed class ColorPickerWindow : Window
             channels[2].Background=new LinearGradientBrush(Color.FromRgb(c.R,c.G,0),Color.FromRgb(c.R,c.G,255),0);
             plane.Hue=hueValue;plane.Saturation=saturation;plane.Value=value;plane.InvalidateVisual();
         }finally{syncing=false;}
+        ColorChanged?.Invoke(SelectedHex);
     }
     private sealed class ColorPlane : FrameworkElement
     {
