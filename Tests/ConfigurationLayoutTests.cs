@@ -14,7 +14,9 @@ internal static class ConfigurationLayoutTests
     {
         if(((Image)window.FindName("HeaderAppIcon")).Source==null||window.Icon==null)throw new Exception("Header and window must use the packaged application icon.");
         using var iconStream=Application.GetResourceStream(new Uri("pack://application:,,,/WaveWheels;component/Assets/WaveWheels.ico"))!.Stream;
-        if(!iconStream.CanRead)throw new Exception("Packaged app icon is unavailable.");
+        var iconFrames = new IconBitmapDecoder(iconStream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames;
+        if (!iconFrames.Any(f => f.PixelWidth == 256 && f.PixelHeight == 256))
+            throw new Exception("The packaged icon must include a 256×256 frame for docks and large shortcuts.");
         var oldSize=vm.WheelSizePercent;var oldName=vm.SelectedWheel!.Name;var oldAnimations=vm.AnimateWheels;
         vm.SelectedWheel.Name="A LONG AUDIO CHANNEL LABEL 12345";
         ((Button)window.FindName("WheelsNav")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
