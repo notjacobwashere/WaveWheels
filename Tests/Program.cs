@@ -98,6 +98,33 @@ internal static class Program
             var store=new SettingsStore(dir);var settings=new Preferences();settings.Wheels[0].Name="Saved Music";settings.Wheels[0].ChannelId="music";settings.Wheels[0].MixId="personal";settings.Wheels.Reverse();store.Save(settings);var saved=store.Load();
             Assert(saved.Wheels[2].Name=="Saved Music"&&saved.Wheels[2].ChannelId=="music"&&saved.Wheels[2].MixId=="personal","Saved names/order/bindings must survive restart.");
             Assert(!File.ReadAllText(store.FilePath).Contains("VolumeLabel"),"Runtime state must not be persisted.");
+            var compatibilityStore = new SettingsStore(Path.Combine(dir, Guid.NewGuid().ToString("N")));
+            var preservedWheel = new Wheel { RightClickAction = "Mute output", RightClickOutput = "stream" };
+            var preservedProfile = new WheelProfile { Wheels = new() { preservedWheel, new Wheel() }, UseCustomPresentation = true, Presentation = new() { WheelSizePercent = 135 } };
+            compatibilityStore.Save(new Preferences { Wheels = preservedProfile.Wheels, Profiles = new() { preservedProfile }, ActiveProfileId = preservedProfile.Id });
+            var downgraded = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(compatibilityStore.FilePath))!.AsObject();
+            var profileJson = downgraded["Profiles"]![0]!.AsObject();
+            profileJson.Remove("Presentation");
+            profileJson.Remove("UseCustomPresentation");
+            var wheelJson = profileJson["Wheels"]![0]!.AsObject();
+            wheelJson.Remove("RightClickAction");
+            wheelJson.Remove("RightClickOutput");
+            wheelJson["Name"] = "Edited on old build";
+            profileJson["Wheels"]!.AsArray().RemoveAt(1);
+            File.WriteAllText(compatibilityStore.FilePath, downgraded.ToJsonString());
+            var recovered = compatibilityStore.Load();
+            Assert(recovered.Wheels.Count == 1 && recovered.Wheels[0].Name == "Edited on old build" &&
+                recovered.Wheels[0].RightClickAction == "Mute output" && recovered.Wheels[0].RightClickOutput == "stream" &&
+                recovered.Profiles[0].UseCustomPresentation && recovered.Profiles[0].Presentation?.WheelSizePercent == 135,
+                "Older saves must recover missing wheel and profile settings while preserving edits and deletions.");
+            downgraded["Wheels"] = profileJson["Wheels"]!.DeepClone();
+            downgraded.Remove("Profiles");
+            downgraded.Remove("ActiveProfileId");
+            File.WriteAllText(compatibilityStore.FilePath, downgraded.ToJsonString());
+            recovered = compatibilityStore.Load();
+            Assert(recovered.Profiles[0].Id == preservedProfile.Id && recovered.Wheels.Count == 1 &&
+                recovered.Wheels[0].Name == "Edited on old build" && recovered.Wheels[0].RightClickOutput == "stream",
+                "Pre-profile saves must restore the profile and keep edits to its active wheel list.");
             Console.WriteLine("PASS: atomic settings round trip preserves ordering and target identity.");
             if(args.Length==0) {Console.WriteLine("No simulator port supplied; network tests skipped.");return 0;}
             var port=int.Parse(args[0]);

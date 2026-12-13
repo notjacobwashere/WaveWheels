@@ -7,6 +7,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Nodes;
 using System.Windows.Media;
 
 namespace WaveWheels;
@@ -153,12 +154,13 @@ public sealed class SettingsStore
     private readonly JsonSerializerOptions options = new() { WriteIndented = true, PropertyNameCaseInsensitive = true };
     public string? Warning { get; private set; }
     public string FilePath => Path.Combine(directory, "settings.json");
+    private string CompatibilityPath => Path.Combine(directory, "settings-compatibility.json");
     public SettingsStore(string directory) { this.directory = directory; }
     public Preferences Load()
     {
         try
         {
-            var p = File.Exists(FilePath) ? JsonSerializer.Deserialize<Preferences>(File.ReadAllText(FilePath), options) ?? new() : new Preferences();
+            var p = ReadPreferences();
             p.Wheels ??= new();
             p.WindowsWheel??=new(){Name="Windows Audio",Color="#63CEA4"};p.WaveLinkExecutable??="";
             p.Normalize();
@@ -199,12 +201,77 @@ public sealed class SettingsStore
             return new();
         }
     }
+    private Preferences ReadPreferences()
+    {
+        if (!File.Exists(FilePath)) return new();
+        var nodeOptions = new JsonNodeOptions { PropertyNameCaseInsensitive = true };
+        var current = JsonNode.Parse(File.ReadAllText(FilePath), nodeOptions);
+        if (current is JsonObject settings && File.Exists(CompatibilityPath))
+        {
+            try
+            {
+                if (JsonNode.Parse(File.ReadAllText(CompatibilityPath), nodeOptions) is JsonObject backup)
+                {
+                    var hadProfiles = settings.ContainsKey("Profiles");
+                    var legacyWheels = settings["Wheels"] as JsonArray;
+                    RestoreMissingSettings(settings, backup);
+                    if (!hadProfiles && legacyWheels != null && settings["Profiles"] is JsonArray restoredProfiles)
+                    {
+                        var activeProfile = restoredProfiles.OfType<JsonObject>().FirstOrDefault(profile =>
+                            JsonNode.DeepEquals(profile["Id"], settings["ActiveProfileId"]));
+                        if (activeProfile != null) activeProfile["Wheels"] = legacyWheels.DeepClone();
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+            {
+                // An unreadable compatibility copy must not prevent loading the active settings.
+            }
+        }
+        return current.Deserialize<Preferences>(options) ?? new();
+    }
+
+    private static void RestoreMissingSettings(JsonObject current, JsonObject backup)
+    {
+        foreach (var (key, saved) in backup)
+        {
+            if (!current.TryGetPropertyValue(key, out var value))
+                current[key] = saved?.DeepClone();
+            else if (value is JsonObject currentObject && saved is JsonObject savedObject)
+                RestoreMissingSettings(currentObject, savedObject);
+            else if ((key.Equals("Wheels", StringComparison.OrdinalIgnoreCase) ||
+                      key.Equals("Profiles", StringComparison.OrdinalIgnoreCase)) &&
+                     value is JsonArray currentItems && saved is JsonArray savedItems)
+                RestoreMissingItems(currentItems, savedItems);
+        }
+    }
+
+    private static void RestoreMissingItems(JsonArray current, JsonArray backup)
+    {
+        // Never restore removed rows or match by position after an older release reorders them.
+        foreach (var item in current.OfType<JsonObject>())
+        {
+            if (item["Id"] is not JsonValue id || !id.TryGetValue<string>(out var key) || string.IsNullOrEmpty(key))
+                continue;
+            var saved = backup.OfType<JsonObject>().FirstOrDefault(candidate =>
+                candidate["Id"] is JsonValue savedId && savedId.TryGetValue<string>(out var savedKey) && savedKey == key);
+            if (saved != null) RestoreMissingSettings(item, saved);
+        }
+    }
+
     public void Save(Preferences preferences)
     {
         Directory.CreateDirectory(directory);
-        var temp = FilePath + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(preferences, options));
-        File.Move(temp, FilePath, true);
+        var json = JsonSerializer.Serialize(preferences, options);
+        WriteAtomically(CompatibilityPath, json);
+        WriteAtomically(FilePath, json);
+    }
+
+    private static void WriteAtomically(string path, string contents)
+    {
+        var temp = path + ".tmp";
+        File.WriteAllText(temp, contents);
+        File.Move(temp, path, true);
     }
 }
 
