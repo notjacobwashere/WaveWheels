@@ -102,6 +102,17 @@ internal static class UiRendering
                         var versionHistory = (Expander)window.FindName("VersionHistory");
                         if (versionHistory.Visibility != Visibility.Visible) throw new Exception("Beta channel must show version history.");
                         versionHistory.IsExpanded = true;
+                        betaVm.UpdateChannel = "Stable";
+                        root.UpdateLayout();
+                        if (((FrameworkElement)window.FindName("StableHistoryPanel")).Visibility != Visibility.Visible ||
+                            ((FrameworkElement)window.FindName("BetaHistoryPanel")).Visibility != Visibility.Collapsed)
+                            throw new Exception("Stable must show its own history.");
+                        betaVm.UpdateChannel = "Beta";
+                        root.UpdateLayout();
+                        if (((FrameworkElement)window.FindName("BetaHistoryPanel")).Visibility != Visibility.Visible ||
+                            ((FrameworkElement)window.FindName("StableHistoryPanel")).Visibility != Visibility.Collapsed ||
+                            ((ListBox)window.FindName("BetaBuildList")).Items.Count != 2)
+                            throw new Exception("Switching to Beta must show cached beta history without installing an update.");
                         ((ScrollViewer)window.FindName("UpdatesPage")).ScrollToEnd();root.UpdateLayout();
                         Save(root,Path.Combine(Path.GetDirectoryName(path)!,"updates-beta-archive.png"),1160,860);
                         betaVm.Dispose();root.DataContext=vm;((ScrollViewer)window.FindName("UpdatesPage")).ScrollToTop();root.UpdateLayout();

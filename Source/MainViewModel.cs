@@ -182,7 +182,7 @@ public sealed class MainViewModel : Observable
     public string UpdateChannel
     {
         get=>Preferences.UpdateChannel;
-        set {if(!CanCheckUpdates||!UpdateChannels.Contains(value)||value==Preferences.UpdateChannel)return;Preferences.UpdateChannel=value;Changed();Changed(nameof(BetaChannelEnabled));ScheduleSave();ApplyRelease(null);UpdateStatus="Channel changed. Checking GitHub…";_=CheckForUpdatesAsync();}
+        set {if(!CanCheckUpdates||!UpdateChannels.Contains(value)||value==Preferences.UpdateChannel)return;Preferences.UpdateChannel=value;Changed();Changed(nameof(BetaChannelEnabled));ScheduleSave();if(hasReleaseCatalog)RefreshChannelRelease();else _=CheckForUpdatesAsync();}
     }
     public bool BetaChannelEnabled=>UpdateChannel=="Beta";
     public ReleaseUpdate? LatestBetaBuild=>BetaBuilds.FirstOrDefault();
@@ -519,6 +519,7 @@ public sealed class MainViewModel : Observable
         UpdateStatus=update==null?$"You're up to date · {AppVersionLabel}":$"Version {update.DisplayVersion} is available"+(update.Installer==null?" · use the release page to download":"");
         UpdateActionsChanged();
     }
+    private bool hasReleaseCatalog;
     internal void ApplyCatalog(ReleaseCatalog catalog)
     {
         stableRelease=catalog.Stable;Changed(nameof(StableReleaseLabel));
@@ -527,7 +528,13 @@ public sealed class MainViewModel : Observable
         foreach (var build in catalog.StableHistory) StableBuilds.Add(build);
         SelectedStableBuild = StableBuilds.FirstOrDefault(build => build.Version == previousStable) ?? StableBuilds.FirstOrDefault();
         SelectedBetaBuild=null;BetaBuilds.Clear();foreach(var build in catalog.Betas)BetaBuilds.Add(build);SelectedBetaBuild=BetaBuilds.FirstOrDefault();
-        var release=BetaChannelEnabled?LatestBetaBuild:catalog.Latest;
+        hasReleaseCatalog = true;
+        RefreshChannelRelease();
+    }
+    private void RefreshChannelRelease()
+    {
+        var release = BetaChannelEnabled ? LatestBetaBuild :
+            stableRelease is { } stable && ReleaseVersion.Parse(stable.Version)?.CompareTo(ReleaseVersion.Parse(AppVersion)) > 0 ? stable : null;
         ApplyRelease(release?.Version==AppVersion?null:release);
         ShowReleaseNotes(release??(BetaChannelEnabled?null:stableRelease));
         if(BetaChannelEnabled)UpdateStatus=release==null?"No beta releases found.":release.Version==AppVersion?$"You're up to date · {AppVersionLabel}":$"Version {release.DisplayVersion} is available"+(release.Installer==null?" · use the release page to download":"");
