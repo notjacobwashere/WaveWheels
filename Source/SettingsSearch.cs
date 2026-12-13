@@ -94,7 +94,7 @@ internal sealed class SettingsSearchWindow:Window
     internal readonly TextBox Query=new(){MaxLength=100};
     internal readonly ListBox Results=new(){Background=Brushes.Transparent,BorderThickness=new Thickness(0),HorizontalContentAlignment=HorizontalAlignment.Stretch};
     private readonly TextBlock status=new(){Foreground=new SolidColorBrush(Color.FromRgb(152,170,188)),Margin=new Thickness(0,10,0,12)};
-    internal SettingsSearchWindow(bool showBetaHistory = false)
+    internal SettingsSearchWindow()
     {
         Title="Search settings";Width=590;Height=510;MinWidth=440;MinHeight=350;WindowStartupLocation=WindowStartupLocation.CenterOwner;
         DialogAppearance.Apply(this);
@@ -107,7 +107,7 @@ internal sealed class SettingsSearchWindow:Window
         var title=new FrameworkElementFactory(typeof(TextBlock));title.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("Title"));title.SetValue(TextBlock.FontWeightProperty,FontWeights.SemiBold);row.AppendChild(title);
         var location=new FrameworkElementFactory(typeof(TextBlock));location.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("Location"));location.SetValue(TextBlock.FontSizeProperty,12d);location.SetValue(TextBlock.ForegroundProperty,new SolidColorBrush(Color.FromRgb(152,170,188)));location.SetValue(MarginProperty,new Thickness(0,5,0,0));row.AppendChild(location);
         template.VisualTree=row;Results.ItemTemplate=template;root.Children.Add(Results);
-        Query.TextChanged+=(_,_)=> {var results=SettingsSearch.Find(Query.Text).Where(entry => showBetaHistory || entry.Target != "VersionHistory").ToArray();Results.ItemsSource=results;Results.SelectedIndex=results.Length>0?0:-1;status.Text=string.IsNullOrWhiteSpace(Query.Text)?"Search by setting name or keyword.":results.Length==0?"No matching settings.":$"{results.Length} {(results.Length==1?"result":"results")} · Enter to open";};
+        Query.TextChanged+=(_,_)=> {var results=SettingsSearch.Find(Query.Text).ToArray();Results.ItemsSource=results;Results.SelectedIndex=results.Length>0?0:-1;status.Text=string.IsNullOrWhiteSpace(Query.Text)?"Search by setting name or keyword.":results.Length==0?"No matching settings.":$"{results.Length} {(results.Length==1?"result":"results")} · Enter to open";};
         Query.KeyDown+=(_,e)=> {if(e.Key==Key.Down&&Results.Items.Count>0){Results.Focus();e.Handled=true;}else if(e.Key==Key.Enter){Choose();e.Handled=true;}};
         Results.KeyDown+=(_,e)=> {if(e.Key==Key.Enter){Choose();e.Handled=true;}};
         Results.MouseDoubleClick+=(_,e)=> {if(Results.SelectedItem!=null&&ItemsControl.ContainerFromElement(Results,e.OriginalSource as DependencyObject)!=null)Choose();};

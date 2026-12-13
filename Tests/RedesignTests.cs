@@ -59,7 +59,7 @@ internal static class RedesignTests
         var slider=(Slider)window.FindName("ScrollStepSlider");slider.SetCurrentValue(Slider.ValueProperty,4d);if(model.ScrollStepPercent!=4)throw new Exception("Grouped input settings must still update the actual model.");model.ScrollStepPercent=1;
         ((Button)window.FindName("UpdatesNav")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));root.UpdateLayout();
         if(((Button)window.FindName("CancelUpdateButton")).Visibility!=Visibility.Collapsed||((ProgressBar)window.FindName("UpdateDownloadProgress")).Visibility!=Visibility.Collapsed)throw new Exception("Idle updates must hide download-only controls.");
-        if (((Expander)window.FindName("VersionHistory")).Visibility != Visibility.Collapsed) throw new Exception("Stable channel must hide version history.");
+        if (((Expander)window.FindName("VersionHistory")).Visibility != Visibility.Visible) throw new Exception("Stable channel must show version history.");
         if(window.FindName("InstallStableButton") is not Button||window.FindName("BetaBuildList") is not ListBox)throw new Exception("Version recovery must retain stable rollback and beta archive controls.");
         var archiveInstall=(Button)window.FindName("InstallBetaButton");var stableInstall=(Button)window.FindName("InstallStableButton");
         if(archiveInstall.Content?.ToString()!=stableInstall.Content?.ToString()||((Panel)archiveInstall.Parent).Children[0]!=archiveInstall)throw new Exception("Archive install labels and order must match.");

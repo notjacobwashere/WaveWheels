@@ -213,6 +213,26 @@ public sealed class MainViewModel : Observable
         Preferences.UpdateChannel="Stable";Changed(nameof(UpdateChannel));Changed(nameof(BetaChannelEnabled));ScheduleSave();
         ApplyRelease(stableRelease);return InstallUpdateCoreAsync(download,launch);
     }
+    public ObservableCollection<ReleaseUpdate> StableBuilds { get; } = new();
+    private ReleaseUpdate? selectedStableBuild;
+    public ReleaseUpdate? SelectedStableBuild
+    {
+        get => selectedStableBuild;
+        set { if (Set(ref selectedStableBuild, value)) UpdateActionsChanged(); }
+    }
+    public bool CanInstallStableBuild => !isolated && CanCheckUpdates && SelectedStableBuild?.Installer != null
+        && ReleaseVersion.Parse(SelectedStableBuild.Version)?.CompareTo(ReleaseVersion.Parse(AppVersion)) != 0;
+    public async Task InstallStableBuildAsync()
+    {
+        if (!CanInstallStableBuild || SelectedStableBuild is not { } release) return;
+        ApplyRelease(release);
+        await InstallUpdateAsync();
+    }
+    public void OpenStableBuildPage()
+    {
+        try { if (SelectedStableBuild is { } release) Process.Start(new ProcessStartInfo(release.Url) { UseShellExecute = true }); }
+        catch (Exception ex) { Message = "Could not open the browser: " + ex.Message; }
+    }
     public ObservableCollection<ReleaseUpdate> BetaBuilds {get;}=new();
     private ReleaseUpdate? selectedBetaBuild;
     public ReleaseUpdate? SelectedBetaBuild {get=>selectedBetaBuild;set {if(Set(ref selectedBetaBuild,value))UpdateActionsChanged();}}
@@ -230,7 +250,7 @@ public sealed class MainViewModel : Observable
     public bool CanCheckUpdates=>!CheckingUpdates&&!InstallingUpdate;
     public bool CanInstallUpdate=>!isolated&&!CheckingUpdates&&!InstallingUpdate&&availableUpdate?.Installer!=null;
     public event Action? UpdateInstallationStarted;
-    private void UpdateActionsChanged() {Changed(nameof(CanCheckUpdates));Changed(nameof(CanInstallUpdate));Changed(nameof(CanInstallBeta));Changed(nameof(CanInstallStable));Changed(nameof(ShowStableSwitch));Changed(nameof(CanInstallSelectedRelease));Changed(nameof(ShowBetaVersionWarning));Changed(nameof(LatestBetaWarning));}
+    private void UpdateActionsChanged() {Changed(nameof(CanCheckUpdates));Changed(nameof(CanInstallUpdate));Changed(nameof(CanInstallBeta));Changed(nameof(CanInstallStableBuild));Changed(nameof(CanInstallStable));Changed(nameof(ShowStableSwitch));Changed(nameof(CanInstallSelectedRelease));Changed(nameof(ShowBetaVersionWarning));Changed(nameof(LatestBetaWarning));}
     public bool CheckUpdatesAutomatically { get=>Preferences.CheckUpdatesAutomatically;set { Preferences.CheckUpdatesAutomatically=value;Changed();ScheduleSave(); } }
     public bool AutoInstallUpdates {get=>Preferences.AutoInstallUpdates;set {if(Preferences.AutoInstallUpdates==value)return;Preferences.AutoInstallUpdates=value;Changed();ScheduleSave();}}
     public Task RepairAppAsync()=>RepairAppCoreAsync(()=>ReleaseUpdates.CheckAsync(false,updateLifetime.Token),DownloadUpdate,UpdateInstaller.Launch);
@@ -502,6 +522,10 @@ public sealed class MainViewModel : Observable
     internal void ApplyCatalog(ReleaseCatalog catalog)
     {
         stableRelease=catalog.Stable;Changed(nameof(StableReleaseLabel));
+        var previousStable = SelectedStableBuild?.Version;
+        StableBuilds.Clear();
+        foreach (var build in catalog.StableHistory) StableBuilds.Add(build);
+        SelectedStableBuild = StableBuilds.FirstOrDefault(build => build.Version == previousStable) ?? StableBuilds.FirstOrDefault();
         SelectedBetaBuild=null;BetaBuilds.Clear();foreach(var build in catalog.Betas)BetaBuilds.Add(build);SelectedBetaBuild=BetaBuilds.FirstOrDefault();
         var release=BetaChannelEnabled?LatestBetaBuild:catalog.Latest;
         ApplyRelease(release?.Version==AppVersion?null:release);

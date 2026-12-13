@@ -201,13 +201,12 @@ public partial class SettingsWindow : Window
     }
     private void OpenSettingsSearch(object sender,RoutedEventArgs e)
     {
-        var dialog=new SettingsSearchWindow(model.BetaChannelEnabled){Owner=this};
+        var dialog=new SettingsSearchWindow(){Owner=this};
         if(dialog.ShowDialog()==true&&dialog.SelectedSetting is {} setting)NavigateToSetting(setting);
     }
     internal void NavigateToSetting(SettingSearchEntry setting)
     {
         if((setting.Section=="Profiles"||setting.Target is "ChannelBox" or "MixBox")&&!model.Connected){model.Message="Connect Wave Link to manage channel profiles.";ShowSection("Connection");return;}
-        if (setting.Target == "VersionHistory" && !model.BetaChannelEnabled) return;
         ShowSection(setting.Section);
         var page=pageMotion.Keys.FirstOrDefault(p=>p.Name==setting.Section+"Page");
         var target=page==null?null:SettingsSearch.FindTarget(page,setting.Target);
@@ -220,6 +219,15 @@ public partial class SettingsWindow : Window
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded,new Action(()=> {target.BringIntoView();if(target.Focusable)target.Focus();}));
     }
     private void ViewReleaseNotes(object sender,RoutedEventArgs e) {ReleaseNotesPanel.IsExpanded=!ReleaseNotesPanel.IsExpanded;if(ReleaseNotesPanel.IsExpanded)ReleaseNotesPanel.BringIntoView();}
+    private async void InstallStableBuild(object sender,RoutedEventArgs e) => await model.InstallStableBuildAsync();
+    private void OpenStableBuild(object sender,RoutedEventArgs e) => model.OpenStableBuildPage();
+    private void ViewStableBuildNotes(object sender,RoutedEventArgs e)
+    {
+        if (model.SelectedStableBuild is not { } release) return;
+        model.ShowReleaseNotes(release);
+        ReleaseNotesPanel.IsExpanded = true;
+        ReleaseNotesPanel.BringIntoView();
+    }
     private void ViewBetaNotes(object sender,RoutedEventArgs e) {if(model.SelectedBetaBuild is {} release){model.ShowReleaseNotes(release);ReleaseNotesPanel.IsExpanded=true;ReleaseNotesPanel.BringIntoView();}}
     private void ReportProblem(object sender,RoutedEventArgs e)=>new ProblemReportWindow(model.ProblemDiagnostics){Owner=this}.ShowDialog();
     internal void ShowSection(string section)

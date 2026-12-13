@@ -44,6 +44,9 @@ internal static class UpdateTests
         string Release(string tag,bool pre=false,bool draft=false)=>JsonSerializer.Serialize(new {tag_name=tag,prerelease=pre,draft,assets=Array.Empty<object>()});
         var history="["+string.Join(",",Release("v0.9.0-beta.2",true),Release("v0.9.0-beta.10",true),Release("v0.8.2"),Release("v1.0.0",true,true),Release("v0.8.0",true),Release("v0.9.0-rc.1"),Release("nightly"))+"]";
         Assert(ReleaseUpdates.ParseCatalog(history,"0.8.1",false).Latest?.Version=="0.8.2","Stable must exclude flagged and suffix prereleases and drafts.");
+        var archive = ReleaseUpdates.ParseCatalog("""[{"tag_name":"v0.5.0"},{"tag_name":"v0.7.0","draft":true},{"tag_name":"v0.6.0"},{"tag_name":"v0.6.1-beta.1","prerelease":true}]""","1.4.0",false);
+        Assert(archive.StableHistory.Select(release => release.Version).SequenceEqual(new[] { "0.6.0", "0.5.0" }), "Stable history must include older stable versions in order and exclude drafts and betas.");
+        Assert(!archive.StableHistory[0].RequiresManualUpdate && archive.StableHistory[1].RequiresManualUpdate, "Only versions before 0.6.0 require the manual update warning.");
         var catalog=ReleaseUpdates.ParseCatalog(history,"0.8.1",true);
         Assert(catalog.Stable?.Version=="0.8.2"&&ReleaseUpdates.ParseCatalog(history,"0.9.0-beta.10",false).Stable?.Version=="0.8.2","Latest stable must remain available for explicit rollback from a newer beta.");
         Assert(catalog.Latest?.Version=="0.9.0-rc.1"&&catalog.Betas.Count==4,"Beta channel must include prereleases and retain old versions in its archive.");

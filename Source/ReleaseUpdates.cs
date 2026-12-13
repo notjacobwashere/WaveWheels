@@ -15,8 +15,12 @@ public sealed record ReleaseUpdate(string Version, string Url,InstallerAsset? In
 {
     public string Notes {get;init;}="";
     public string DisplayVersion=>ReleaseUpdates.FormatVersion(Version);
+    public bool RequiresManualUpdate => ReleaseVersion.Parse(Version)?.Core < new Version(0, 6, 0, 0);
 }
-internal sealed record ReleaseCatalog(ReleaseUpdate? Latest,IReadOnlyList<ReleaseUpdate> Betas,ReleaseUpdate? Stable=null);
+internal sealed record ReleaseCatalog(ReleaseUpdate? Latest,IReadOnlyList<ReleaseUpdate> Betas,ReleaseUpdate? Stable=null)
+{
+    public IReadOnlyList<ReleaseUpdate> StableHistory { get; init; } = Array.Empty<ReleaseUpdate>();
+}
 internal sealed record ReleaseVersion(Version Core,string Suffix):IComparable<ReleaseVersion>
 {
     public static ReleaseVersion? Parse(string text)
@@ -81,7 +85,10 @@ internal static class ReleaseUpdates
         using var doc=JsonDocument.Parse(json);
         var releases=doc.RootElement.EnumerateArray().Select(Read).Where(r=>r!=null).Cast<ReleaseUpdate>().OrderByDescending(r=>ReleaseVersion.Parse(r.Version)).ToArray();
         var installed=ReleaseVersion.Parse(current)??throw new FormatException("Invalid installed version.");
-        return new(releases.FirstOrDefault(r=>(beta||!r.IsBeta)&&ReleaseVersion.Parse(r.Version)!.CompareTo(installed)>0),releases.Where(r=>r.IsBeta).ToArray(),releases.FirstOrDefault(r=>!r.IsBeta));
+        return new(releases.FirstOrDefault(r=>(beta||!r.IsBeta)&&ReleaseVersion.Parse(r.Version)!.CompareTo(installed)>0),releases.Where(r=>r.IsBeta).ToArray(),releases.FirstOrDefault(r=>!r.IsBeta))
+        {
+            StableHistory = releases.Where(r => !r.IsBeta).ToArray()
+        };
     }
     public static async Task<ReleaseCatalog> CheckAsync(bool beta,CancellationToken token)
     {

@@ -18,6 +18,7 @@ public sealed class OverlayWindow : Window
     private readonly OverlayMotion motion;
     private readonly Viewbox viewport = new() { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.Both, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
     private readonly List<WheelControl> controls = new();
+    private Border? foregroundRow;
     private readonly List<OverlayMotion> rowMotions=new();
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(32) };
     private readonly EdgeHook hook = new();
@@ -80,6 +81,7 @@ public sealed class OverlayWindow : Window
     private void Rebuild()
     {
         generation++; // Drop queued input that targeted the previous layout/profile.
+        foregroundRow = null;
         stack.Children.Clear(); controls.Clear();rowMotions.Clear(); stack.Children.Add(new Border { Height = OverlaySizing.EffectPadding });
         foreach (var wheel in model.DisplayWheels)
         {
@@ -162,7 +164,19 @@ public sealed class OverlayWindow : Window
             else if (!shown || (state.Visible && state.Generation != generation)) return;
             lastActivity = Environment.TickCount64;
             var index = route.Index;
-            if (index >= 0 && index < controls.Count) { model.EditorWheel = controls[index].Wheel; controls[index].Adjust(delta/120d); }
+            if (index >= 0 && index < controls.Count)
+            {
+                var control = controls[index];
+                // StackPanel orders the row containers, so raise the row without reordering the layout.
+                if (control.Parent is Border row && row != foregroundRow)
+                {
+                    if (foregroundRow != null) Panel.SetZIndex(foregroundRow, 0);
+                    Panel.SetZIndex(row, 1);
+                    foregroundRow = row;
+                }
+                model.EditorWheel = control.Wheel;
+                control.Adjust(delta / 120d);
+            }
         });
         return true;
     }
