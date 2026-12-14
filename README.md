@@ -22,6 +22,6 @@ On 64-bit Windows 10 or 11, download and run the `Setup.exe` file from Releases.
 
 Use the tray icon to change the screen edge, customize your wheels, or set up profiles. Choose **Pause edge activation** to temporarily stop edge scrolling from opening the overlay. **Show wheels** still opens it manually.
 
-[Portable setup and advanced options for v1.3.3](https://github.com/notjacobwashere/WaveWheels/blob/v1.3.3/README.md) · [Testing notes](docs/VALIDATION.md)
+[Portable setup and advanced options for v1.3.3](https://github.com/notjacobwashere/WaveWheels/blob/v1.3.3/README.md)
 
 Inspired by osu!. Not affiliated with osu! or Elgato. [Apache 2.0](LICENSE) · [Notices](NOTICE)
