@@ -153,6 +153,7 @@ public sealed class SettingsStore
     private readonly string directory;
     private readonly JsonSerializerOptions options = new() { WriteIndented = true, PropertyNameCaseInsensitive = true };
     public string? Warning { get; private set; }
+    internal string? CompatibilitySaveWarning { get; private set; }
     public string FilePath => Path.Combine(directory, "settings.json");
     private string CompatibilityPath => Path.Combine(directory, "settings-compatibility.json");
     public SettingsStore(string directory) { this.directory = directory; }
@@ -261,10 +262,19 @@ public sealed class SettingsStore
 
     public void Save(Preferences preferences)
     {
+        CompatibilitySaveWarning = null;
         Directory.CreateDirectory(directory);
         var json = JsonSerializer.Serialize(preferences, options);
-        WriteAtomically(CompatibilityPath, json);
         WriteAtomically(FilePath, json);
+        // The downgrade copy is optional and must only reflect a successful primary save.
+        try
+        {
+            WriteAtomically(CompatibilityPath, json);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CompatibilitySaveWarning = ex.Message;
+        }
     }
 
     private static void WriteAtomically(string path, string contents)

@@ -125,6 +125,7 @@ internal static class Program
             Assert(recovered.Profiles[0].Id == preservedProfile.Id && recovered.Wheels.Count == 1 &&
                 recovered.Wheels[0].Name == "Edited on old build" && recovered.Wheels[0].RightClickOutput == "stream",
                 "Pre-profile saves must restore the profile and keep edits to its active wheel list.");
+            SettingsSaveFailureTests.Run();
             Console.WriteLine("PASS: atomic settings round trip preserves ordering and target identity.");
             if(args.Length==0) {Console.WriteLine("No simulator port supplied; network tests skipped.");return 0;}
             var port=int.Parse(args[0]);

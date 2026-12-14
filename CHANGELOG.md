@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.3
+
+- Save current settings even if the downgrade backup cannot be updated. WaveWheels shows a separate warning for the backup failure.
+- Leave the previous downgrade backup intact when the main settings save fails.
+- Added regression coverage for failed writes and downgrade recovery after the backup becomes writable again.
+
 ## 1.4.0-beta.5
 
 - Redesigned the Wheels home screen with a compact, color-coded layout list and a larger selected-wheel editor.

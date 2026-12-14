@@ -780,7 +780,24 @@ public sealed class MainViewModel : Observable
     public void Save()
     {
         saveTimer.Stop();
-        try {Preferences.BlacklistedApplications=BlacklistedApplications.ToList(); Preferences.Wheels = Wheels.ToList();if(activeProfile!=null) {activeProfile.Wheels=Preferences.Wheels;Preferences.ActiveProfileId=activeProfile.Id;}Preferences.Profiles=Profiles.ToList(); store.Save(Preferences); SaveStatus = "All changes saved"; }
+        try
+        {
+            Preferences.BlacklistedApplications = BlacklistedApplications.ToList();
+            Preferences.Wheels = Wheels.ToList();
+            if (activeProfile != null)
+            {
+                activeProfile.Wheels = Preferences.Wheels;
+                Preferences.ActiveProfileId = activeProfile.Id;
+            }
+            Preferences.Profiles = Profiles.ToList();
+            store.Save(Preferences);
+            SaveStatus = "All changes saved";
+            if (store.CompatibilitySaveWarning is { } warning)
+            {
+                Message = "Settings saved, but the downgrade backup could not be updated. See app.log for details.";
+                App.WriteLog("Settings compatibility backup: " + warning);
+            }
+        }
         catch (Exception ex) { SaveStatus = "Could not save changes"; Message = ex.Message; App.WriteLog("Settings: " + ex.Message); }
     }
     public void Dispose() {if (observedEffects != null) observedEffects.PropertyChanged -= PresentationEffectsChanged;windowsAudioTimer.Stop();WindowsWheel.PropertyChanged-=WindowsWheelChanged;foregroundMonitor?.Dispose(); foregroundTimer.Stop();updateTimer.Stop();updateLifetime.Cancel();Save(); Client.Dispose(); }
